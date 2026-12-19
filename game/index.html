@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tedious Times">
+<meta name="theme-color" content="#000000">
+<title>The Tedious Times</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.js",
+  "three/addons/": "./vendor/addons/"
+} }
+</script>
+</head>
+<body>
+<div id="fade"></div>
+<div id="rotate"><div>&#8635;<br>Turn your iPad sideways.<br><small>St. Shiver&rsquo;s is wider than it is tall.</small></div></div>
+<div class="bar" id="barTop"></div><div class="bar" id="barBot"></div>
+
+<div id="title">
+  <div class="tframe">
+    <div class="small">a gloomy adventure in four chapters</div>
+    <h1>The Tedious Times</h1>
+    <h2>Chapter One &middot; St. Shiver&rsquo;s Infirmary</h2>
+    <div id="loadbar"><div id="loadfill"></div></div>
+    <div id="titleBtns" hidden>
+      <button class="tbtn" id="btnContinue" hidden>Carry on</button>
+      <button class="tbtn" id="btnNew">Begin, if you must</button>
+    </div>
+    <div class="small" id="loadmsg">Sweeping up the cobwebs&hellip;</div>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div id="heartWrap" title="Heart meter" hidden>
+    <svg viewBox="0 0 100 92" id="heartSvg"><defs><clipPath id="hclip"><rect id="hrect" x="0" y="92" width="100" height="92"/></clipPath></defs>
+      <path class="hbg" d="M50 88 C10 58 0 38 0 24 C0 8 12 0 25 0 C36 0 45 6 50 16 C55 6 64 0 75 0 C88 0 100 8 100 24 C100 38 90 58 50 88Z"/>
+      <path class="hfill" clip-path="url(#hclip)" d="M50 88 C10 58 0 38 0 24 C0 8 12 0 25 0 C36 0 45 6 50 16 C55 6 64 0 75 0 C88 0 100 8 100 24 C100 38 90 58 50 88Z"/></svg>
+  </div>
+  <div><div id="areaName"></div><div id="goal"></div></div>
+</div>
+<div id="topRight" hidden>
+  <button class="sbtn" id="btnBook">Note&shy;book</button>
+  <button class="sbtn" id="btnMute">Sound<br>on</button>
+  <button class="sbtn" id="btnVoice">Voice<br>on</button>
+</div>
+
+<div id="toast"></div>
+<div id="wordBanner"></div>
+<div id="timer"></div>
+
+<div id="dialog">
+  <img id="dlgFace" alt="">
+  <div id="dlgBody"><div id="dlgName"></div><div id="dlgText"></div></div>
+  <div id="dlgNext">tap &#9662;</div>
+</div>
+
+<div id="stick" hidden><div id="knob"></div></div>
+<div id="buttons" hidden>
+  <button class="btn" id="btnHeart" hidden><span class="big">&#10084;</span>Hug Presley</button>
+  <button class="btn" id="btnSqueak" hidden><span class="big">&#128045;</span>Squeak!</button>
+  <button class="btn" id="btnInvent">Invent</button>
+  <button class="btn" id="btnPresley">Presley<small>read minds</small></button>
+  <button class="btn" id="btnLouis">Louis<small>read it</small></button>
+  <button class="btn act" id="btnAction" hidden></button>
+</div>
+
+<div id="spots"></div>
+<div id="panel"><div id="panelBox"></div></div>
+
+<div id="complete">
+  <div class="tframe">
+    <div class="small">The Tedious Times</div>
+    <h1 id="cTitle"></h1>
+    <h2 id="cSub"></h2>
+    <div id="cStats"></div>
+    <div id="cClue"></div>
+    <div class="small" id="cSign"></div>
+    <div><button class="tbtn" id="btnAgain">Play it again</button> <button class="tbtn" id="btnCBook">Open the notebook</button></div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

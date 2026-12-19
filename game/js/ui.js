@@ -1,0 +1,198 @@
+// ui.js — everything that is HTML: dialogue, HUD, buttons, the notebook, the inventing bench and the puzzles.
+import { WORDS, WORD_ORDER, CLUES, GADGETS, JUNK, JUNK_ICON, NAMES, T, shift } from './story.js';
+
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const tap = (el, fn) => el.addEventListener('click', e => { e.stopPropagation(); fn(e); });
+
+export class UI {
+  constructor(audio) {
+    this.audio = audio; this.faces = {}; this.thumbs = {}; this.handlers = {}; this.talking = false; this.panelOpen = false; this.bubbles = [];
+    for (const [id, name] of [['btnAction', 'action'], ['btnLouis', 'louis'], ['btnPresley', 'presley'], ['btnInvent', 'invent'], ['btnSqueak', 'squeak'], ['btnHeart', 'heart'], ['btnBook', 'book'], ['btnMute', 'mute']])
+      tap($(id), () => { this.audio.tap(); this.handlers[name]?.(); });
+    tap($('toast'), () => $('toast').classList.remove('on'));
+    // read-aloud narration with the iPad's built-in voices; choice remembered on the device
+    this.voiceOn = localStorage.getItem('tt-voice') !== '0';
+    const vb = $('btnVoice'), label = () => { vb.innerHTML = this.voiceOn ? 'Voice<br>on' : 'Voice<br>off'; };
+    label();
+    tap(vb, () => { this.audio.tap(); this.voiceOn = !this.voiceOn; try { localStorage.setItem('tt-voice', this.voiceOn ? '1' : '0'); } catch { /* private browsing */ } label(); if (!this.voiceOn) speechSynthesis?.cancel(); });
+    this.btn = { action: $('btnAction'), louis: $('btnLouis'), presley: $('btnPresley'), invent: $('btnInvent'), squeak: $('btnSqueak'), heart: $('btnHeart'), book: $('btnBook'), mute: $('btnMute') };
+  }
+  on(name, fn) { this.handlers[name] = fn; }
+
+  // ----- title / fades / film bars -----
+  setLoad(k) { $('loadfill').style.width = (k * 100 | 0) + '%'; }
+  title(hasSave) {
+    $('loadbar').hidden = true; $('titleBtns').hidden = false; $('btnContinue').hidden = !hasSave;
+    $('btnNew').textContent = hasSave ? 'Start again' : 'Begin, if you must'; $('loadmsg').textContent = hasSave ? 'Your place has been kept. Unfortunately.' : 'Best played with the sound on.';
+    // iOS only lets sound start inside a tap, so the audio begins right here in the handler
+    return new Promise(res => { tap($('btnNew'), () => { this.audio.start(); this.speak(''); res('new'); }); tap($('btnContinue'), () => { this.audio.start(); this.speak(''); res('continue'); }); });
+  }
+  hideTitle() { $('title').style.display = 'none'; }
+  fade(dark, ms = 450) { const f = $('fade'); f.style.transitionDuration = ms + 'ms'; f.style.opacity = dark ? 1 : 0; return wait(ms + 30); }
+  cine(on) { document.body.classList.toggle('cine', on); }
+  hud(on) { for (const id of ['hud', 'topRight', 'buttons', 'stick']) $(id).hidden = !on; }
+  setArea(name) { $('areaName').textContent = name; }
+  setGoal(text) { $('goal').textContent = text; }
+  setHeart(k, gained) {
+    const w = $('heartWrap'); w.hidden = k <= 0; $('hrect').setAttribute('y', 92 * (1 - k)); w.classList.toggle('full', k >= 1);
+    if (gained) { w.classList.remove('gain'); void w.offsetWidth; w.classList.add('gain'); }
+  }
+  setAction(label) { const b = this.btn.action; if (label) { if (b.textContent !== label) b.textContent = label; b.hidden = false; } else b.hidden = true; }
+  timer(text) { const t = $('timer'); t.style.display = text === null ? 'none' : 'block'; if (text !== null) t.textContent = text; }
+
+  // ----- narrator asides (don't stop play) -----
+  toast(html, ms = 7000, tip = false) {
+    this.speak(html, 'N');
+    const t = $('toast'); t.innerHTML = html; t.classList.toggle('tip', tip); t.classList.add('on');
+    clearTimeout(this._tt); this._tt = setTimeout(() => t.classList.remove('on'), ms);
+  }
+  wordBanner(word) {
+    const b = $('wordBanner'); b.innerHTML = `<div class="s">New word for the Word Book</div><div class="w">${word}</div>`; b.classList.add('on');
+    clearTimeout(this._wt); this._wt = setTimeout(() => b.classList.remove('on'), 2600);
+    this.btn.book.classList.add('new');
+  }
+
+  // ----- dialogue (stops play until tapped through) -----
+  async say(lines) {
+    if (typeof lines === 'string' || (lines.length === 2 && typeof lines[0] === 'string' && lines[0].length === 1 && typeof lines[1] === 'string')) lines = [lines];
+    const d = $('dialog'); this.talking = true; document.body.classList.add('talk'); $('toast').classList.remove('on');
+    for (const line of lines) {
+      const [who, html] = typeof line === 'string' ? ['N', line] : line;
+      d.classList.toggle('narr', who === 'N'); $('dlgName').textContent = NAMES[who] || ''; $('dlgText').innerHTML = html;
+      if (this.faces[who]) $('dlgFace').src = this.faces[who];
+      d.classList.remove('on'); void d.offsetWidth; d.classList.add('on');
+      this.audio.talk(who); this.onLine?.(who); if (!this.fast) this.speak(html, who);
+      if (this.fast) { await wait(20); continue; }
+      await wait(280);
+      await new Promise(res => { this._adv = res; const h = e => { e.stopPropagation(); d.removeEventListener('click', h); res(); }; d.addEventListener('click', h); this._advOff = () => d.removeEventListener('click', h); });
+      this._advOff?.();
+    }
+    window.speechSynthesis?.cancel(); d.classList.remove('on'); this.talking = false; this._adv = null; document.body.classList.remove('talk'); this.onLine?.(null);
+  }
+  advance() { this._adv?.(); }
+
+  // ----- read-aloud voice (Web Speech API, built into Safari; iOS needs the first call inside a tap) -----
+  speak(html, who = 'N') {
+    const s = window.speechSynthesis; if (!s) return;
+    s.cancel();
+    if (!this.voiceOn && html) return;
+    const text = html.replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, ' ').trim();
+    const u = new SpeechSynthesisUtterance(text);
+    const vs = s.getVoices(), find = f => vs.find(f);
+    const v = find(x => /daniel|uk english male/i.test(x.name)) || find(x => x.lang === 'en-GB') || find(x => x.lang?.startsWith('en'));
+    if (v) u.voice = v; u.lang = v?.lang || 'en-GB';
+    // [pitch, rate] per speaker: gloomy narrator, kids higher, villain low  ponytail: tuned by ear on the Mac only
+    const P = { N: [.6, .8], M: [1.15, 1], L: [1.3, 1.05], P: [1.8, 1.1], H: [.7, .9], V: [.5, .85] }[who] || [.6, .8];
+    u.pitch = P[0]; u.rate = P[1]; u.volume = text ? 1 : 0;
+    s.speak(u);
+  }                                     // keyboard / automated play
+
+  // ----- thought bubbles -----
+  bubble(i) { while (this.bubbles.length <= i) { const b = document.createElement('div'); b.className = 'bubble'; document.body.append(b); this.bubbles.push(b); } return this.bubbles[i]; }
+  hideBubbles(from = 0) { for (let i = from; i < this.bubbles.length; i++) this.bubbles[i].style.display = 'none'; }
+
+  // ----- panels -----
+  open(html, cls = '') {
+    const box = $('panelBox'); box.className = cls; box.innerHTML = html; $('panel').classList.add('on'); this.panelOpen = true; box.scrollTop = 0; return box;
+  }
+  close() { $('panel').classList.remove('on'); this.panelOpen = false; this._closeFn?.(); this._closeFn = null; }
+  closable(box, res) { const x = document.createElement('button'); x.className = 'pclose'; x.textContent = '\u2715'; box.prepend(x); tap(x, () => { this.close(); res?.(null); }); }
+
+  book(S, tabName = 'words') {
+    this.btn.book.classList.remove('new');
+    const render = tab => {
+      const tabs = [['words', 'Word Book'], ['clues', 'Clues'], ['gadgets', 'Inventions']].map(([k, n]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
+      let body = '';
+      if (tab === 'words') body = WORD_ORDER.map(w => S.words.includes(w) ? `<div class="entry"><span class="k">${w}</span> &mdash; ${WORDS[w]}</div>` : `<div class="entry locked">? ? ? &mdash; a word Louis hasn\u2019t explained yet</div>`).join('');
+      if (tab === 'clues') body = S.clues.length ? S.clues.map(c => `<div class="entry"><span class="k">${CLUES[c][0]}</span><br>${CLUES[c][1]}</div>`).join('') : '<p><i>No clues yet. Read things. Louis likes reading things.</i></p>';
+      if (tab === 'gadgets') body = Object.entries(GADGETS).map(([k, g]) => S.gadgets.includes(k) ? `<div class="entry"><span class="k">${g.name}</span> &mdash; ${g.does}</div>` : `<div class="entry locked">? ? ? &mdash; not invented yet</div>`).join('');
+      const box = this.open(`<h3>The Weissman Notebook</h3><div class="tabs">${tabs}</div>${body}`); this.closable(box);
+      box.querySelectorAll('.tab').forEach(t => tap(t, () => { this.audio.page(); render(t.dataset.t); }));
+    };
+    this.audio.page(); render(tabName);
+  }
+
+  partHtml(j, have) {
+    const pic = this.thumbs[j] ? `<img src="${this.thumbs[j]}" alt="">` : `<span style="font-size:30px">${JUNK_ICON[j]}</span>`;
+    return have ? `<div class="part have">${pic}${JUNK[j]}</div>` : `<div class="part"><span class="q">?</span></div>`;
+  }
+  invent(S) {
+    return new Promise(res => {
+      const rows = Object.entries(GADGETS).map(([k, g]) => {
+        const made = S.gadgets.includes(k), ready = !made && g.parts.every(p => S.junk.includes(p));
+        const known = made || g.parts.some(p => S.junk.includes(p));
+        return `<div class="recipe ${ready ? 'ready' : ''} ${made ? 'made' : ''}" data-g="${k}"><div class="nm">${known ? g.name : '? ? ?'}<small>${made ? 'Built! ' + g.does : known ? g.does : 'Malina hasn\u2019t thought of this yet.'}</small></div>
+          ${g.parts.map(p => this.partHtml(p, made || S.junk.includes(p))).join('')}
+          ${ready ? `<button class="pbtn" data-b="${k}">Build it!</button>` : ''}</div>`;
+      }).join('');
+      const box = this.open(`<h3>Malina\u2019s Inventing Bench</h3><p>Collect the right junk, and Malina can build it.</p>${rows}`); this.closable(box, res);
+      box.querySelectorAll('[data-b]').forEach(b => tap(b, async () => {
+        b.disabled = true; box.querySelector(`[data-g="${b.dataset.b}"]`).classList.add('shake'); this.audio.invent();
+        await wait(900); this.close(); res(b.dataset.b);
+      }));
+    });
+  }
+  choice(prompt, options, who) {
+    return new Promise(res => {
+      const box = this.open(`<h3>${who || 'Louis asks\u2026'}</h3><p>${prompt}</p><div class="choices">${options.map((o, i) => `<button class="pbtn" data-i="${i}">${o}</button>`).join('')}</div>`);
+      box.querySelectorAll('[data-i]').forEach(b => tap(b, () => { this.close(); res(+b.dataset.i); }));
+    });
+  }
+  cipher(plain, key) {
+    return new Promise(res => {
+      let n = 0, done = false;
+      const coded = plain.map(l => shift(l, key));
+      const box = this.open(`<h3>Patient File W-7</h3><p>Turn the wheel until the top word is a word you know.</p>
+        <div class="cipher" id="cw"></div><div class="wheel"><button class="pbtn" id="cL">\u25C0</button><div class="dial" id="cd">0</div><button class="pbtn" id="cR">\u25B6</button></div>
+        <div id="crest"></div>`);
+      const draw = () => {
+        box.querySelector('#cw').textContent = shift(coded[0], -n); box.querySelector('#cd').textContent = n; box.querySelector('#cd').style.transform = `rotate(${n * 13.846}deg)`;
+        box.querySelector('#crest').innerHTML = coded.slice(1).map(l => `<div class="cipher rest">${shift(l, -n)}</div>`).join('');
+        if (n === key && !done) {
+          done = true; box.querySelector('#cw').classList.add('ok'); box.querySelectorAll('.rest').forEach(e => e.classList.add('ok')); this.audio.right();
+          setTimeout(() => { this.close(); res(true); }, 1900);
+        }
+      };
+      const turn = d => { if (done) return; n = (n + d + 26) % 26; this.audio.click(); draw(); };
+      tap(box.querySelector('#cL'), () => turn(-1)); tap(box.querySelector('#cR'), () => turn(1));
+      this._cipherTurn = turn; draw();
+    });
+  }
+  liftPanel({ code, note }) {
+    return new Promise(res => {
+      let seq = [], lit = false, busy = false, gag = 0;
+      const box = this.open(`<h3>Lift</h3><div class="lamps">${[0, 1, 2, 3].map(i => `<div class="lampd" data-l="${i}"></div>`).join('')}</div>
+        <div class="lift">${[5, 4, 3, 2, 1].map(f => `<button class="lbtn" data-f="${f}">${f}</button>`).join('')}<button class="lbtn x13" data-f="13">13</button></div>
+        <div class="lmsg" id="lmsg">${note ? 'Louis\u2019s note says: <b style="color:#2a0a00">' + code.join(' \u2013 ') + '</b>' : 'Five floors, and one button somebody has scratched out.'}</div>`, 'brass');
+      this.closable(box, res);
+      const msg = t => { box.querySelector('#lmsg').innerHTML = t; }, lamps = () => box.querySelectorAll('.lampd').forEach((l, i) => { l.textContent = seq[i] ?? ''; });
+      box.querySelectorAll('.lbtn').forEach(b => tap(b, async () => {
+        if (busy) return; const f = +b.dataset.f;
+        if (f === 13) {
+          if (lit) { this.audio.ding(); this.close(); res('go'); }
+          else { this.audio.wrong(); msg('That button has been scratched out. It does nothing, and it does it very firmly.'); }
+          return;
+        }
+        this.audio.clunk(); seq.push(f); lamps();
+        if (seq.length < 4) return;
+        busy = true; await wait(350);
+        if (seq.join() === code.join()) { lit = true; box.querySelector('.x13').classList.add('lit'); this.audio.eerie(); msg(T.lift13); }
+        else { this.audio.wrong(); box.classList.add('shake'); msg(T.liftGags[gag++ % T.liftGags.length]); await wait(700); box.classList.remove('shake'); seq = []; lamps(); }
+        busy = false;
+      }));
+    });
+  }
+  // markers floating over Dr. Hollow; game.js moves them every frame
+  spots(ids, onPick) {
+    const root = $('spots'); root.innerHTML = ''; root.style.display = ids ? 'block' : 'none'; this.spotEls = {};
+    for (const id of ids || []) { const e = document.createElement('div'); e.className = 'spot'; root.append(e); this.spotEls[id] = e; tap(e, () => onPick(id)); }
+  }
+  complete(S, mins) {
+    const c = T.complete; $('cTitle').textContent = c.title; $('cSub').textContent = c.sub; $('cSign').textContent = c.sign;
+    $('cStats').innerHTML = `<div><b>${S.words.length}/${WORD_ORDER.length}</b>big words</div><div><b>${S.gadgets.length}/3</b>inventions</div><div><b>${S.clues.length}</b>clues</div><div><b>${mins}</b>minutes of gloom</div>`;
+    $('cClue').innerHTML = `New in the notebook &mdash; ${CLUES.mystery[1]}`;
+    $('complete').style.display = 'flex';
+    return new Promise(res => { tap($('btnAgain'), () => res('again')); tap($('btnCBook'), () => this.book(S, 'clues')); });
+  }
+}

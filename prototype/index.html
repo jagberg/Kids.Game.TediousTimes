@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>The Tedious Times — prototype</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Georgia,serif;color:#e8e0cc;
+    touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  canvas{display:block}
+  #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(#1a1d18,#000);z-index:10;text-align:center;cursor:pointer}
+  #title h1{font-size:clamp(36px,7vw,84px);letter-spacing:.08em;margin:0;font-weight:normal}
+  #title h2{font-weight:normal;font-style:italic;opacity:.7;margin:.6em 0 0}
+  #title p{opacity:.5;margin-top:3em;animation:blink 2.4s infinite}
+  @keyframes blink{50%{opacity:.12}}
+  #stick{position:fixed;left:40px;top:calc(100% - 170px);width:130px;height:130px;border-radius:50%;
+    border:2px solid #fff3;background:#0004;z-index:5;pointer-events:none}
+  #knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#e8e0cc55}
+  #buttons{position:fixed;right:28px;bottom:36px;display:flex;flex-direction:column;gap:14px;z-index:5}
+  .btn{width:92px;height:92px;border-radius:50%;border:2px solid #e8e0cc66;background:#000a;color:#e8e0cc;
+    font:13px/1.2 Georgia,serif;padding:6px;text-align:center}
+  .btn:disabled{opacity:.35}
+  #mute{position:fixed;right:20px;top:14px;width:64px;height:64px;font-size:12px;z-index:5}
+  #narr{position:fixed;left:50%;top:60px;transform:translateX(-50%);width:min(82vw,640px);box-sizing:border-box;
+    background:#000c;border:1px solid #e8e0cc44;padding:14px 20px;font-size:19px;line-height:1.45;z-index:6;display:none}
+  #narr b{color:#d9b25f}
+  #hud{position:fixed;left:20px;top:18px;font-size:15px;opacity:.75;z-index:5}
+  #timer{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);font-size:44px;z-index:6;display:none;color:#c7b3ff;
+    text-shadow:0 0 12px #8a6fff}
+  .bubble{position:fixed;transform:translate(-50%,-100%);background:#f3eedf;color:#222;padding:8px 12px;border-radius:14px;
+    font-style:italic;font-size:16px;z-index:6;display:none;max-width:250px;text-align:center;box-shadow:0 0 18px #b9a3ff}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="title">
+  <h1>The Tedious Times</h1>
+  <h2>Chapter One: St. Shiver's Infirmary</h2>
+  <p>tap to begin, if you must</p>
+</div>
+<div id="hud">Junk: 0 / 3</div>
+<button class="btn" id="mute">Music<br>on</button>
+<div id="narr"></div>
+<div id="timer"></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="buttons">
+  <button class="btn" id="invent">Invent<br>(0/3)</button>
+  <button class="btn" id="mind">Presley:<br>read minds</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = s => document.querySelector(s);
+const rnd = Math.random;
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); // ponytail: fixed cap, make adaptive if older iPads stutter
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.6;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x060807);
+scene.fog = new THREE.FogExp2(0x1a201b, 0.04);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 80);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.5, 0.85);
+composer.addPass(bloom);
+const grade = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, magic: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float time; uniform float magic; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(.299, .587, .114));
+      c = mix(c, vec3(l), .25);                       // drain the colour
+      c *= vec3(.92, 1.0, .88);                       // sickly green
+      c = mix(c, vec3(l) * vec3(.85, .65, 1.4), magic); // mind-reading purple
+      vec2 d = vUv - .5; c *= 1. - dot(d, d) * 1.1;   // vignette
+      c += (h(floor(vUv * 900.) + time) - .5) * .07 * (.4 + l); // film grain
+      gl_FragColor = vec4(max(c, 0.), 1.);
+    }`
+});
+composer.addPass(grade);
+composer.addPass(new OutputPass());
+
+// ---------- procedural textures (stand-ins for Poly Haven scans) ----------
+function canvasTex(draw, repeat) {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  draw(c.getContext('2d'), 512);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+function grime(g, s, n, a) {
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = `rgba(${20 + rnd() * 30},${25 + rnd() * 30},${10 + rnd() * 20},${rnd() * a})`;
+    g.beginPath(); g.arc(rnd() * s, rnd() * s, rnd() * s * .12, 0, 7); g.fill();
+  }
+}
+const floorTex = canvasTex((g, s) => {
+  const n = 4, w = s / n;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const v = (x + y) % 2 ? 190 : 55, j = rnd() * 25;
+    g.fillStyle = `rgb(${v - j},${v + 5 - j},${v - 12 - j})`; g.fillRect(x * w + 1, y * w + 1, w - 2, w - 2);
+  }
+  grime(g, s, 140, .28);
+}, [3, 20]);
+const wallTex = canvasTex((g, s) => {
+  g.fillStyle = '#76846c'; g.fillRect(0, 0, s, s); grime(g, s, 200, .15);
+  const t = s * .45;
+  for (let y = t; y < s; y += s / 16) for (let x = 0; x < s; x += s / 8) {
+    const j = rnd() * 22; g.fillStyle = `rgb(${165 - j},${176 - j},${160 - j})`;
+    g.fillRect(x + 1, y + 1, s / 8 - 2, s / 16 - 2);
+  }
+  g.fillStyle = '#3a2a1a'; g.fillRect(0, t - 6, s, 8);
+  for (let i = 0; i < 16; i++) { // rusty drips
+    g.fillStyle = `rgba(70,48,20,${.1 + rnd() * .3})`;
+    g.fillRect(rnd() * s, rnd() * t * .5, 2 + rnd() * 5, rnd() * s * .45);
+  }
+  grime(g, s, 80, .22);
+}, [10, 1]);
+const ceilTex = canvasTex((g, s) => { g.fillStyle = '#4c5248'; g.fillRect(0, 0, s, s); grime(g, s, 160, .35); }, [3, 20]);
+
+// ---------- corridor ----------
+const L = 40, W = 6, H = 4;
+const mat = o => new THREE.MeshStandardMaterial(o);
+function plane(w, h, m, pos, rot) {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+  p.position.set(...pos); p.rotation.set(...rot); scene.add(p); return p;
+}
+plane(W, L, mat({ map: floorTex, roughness: .3 }), [0, 0, -L / 2], [-Math.PI / 2, 0, 0]);
+plane(W, L, mat({ map: ceilTex, roughness: 1 }), [0, H, -L / 2], [Math.PI / 2, 0, 0]);
+plane(L, H, mat({ map: wallTex, roughness: .8 }), [-W / 2, H / 2, -L / 2], [0, Math.PI / 2, 0]);
+plane(L, H, mat({ map: wallTex, roughness: .8 }), [W / 2, H / 2, -L / 2], [0, -Math.PI / 2, 0]);
+const endTex = wallTex.clone(); endTex.repeat.set(1.5, 1);
+plane(W, H, mat({ map: endTex, roughness: .8 }), [0, H / 2, -L], [0, 0, 0]);
+plane(W, H, mat({ map: endTex, roughness: .8 }), [0, H / 2, 0], [0, Math.PI, 0]);
+
+scene.add(new THREE.HemisphereLight(0x8a9a8c, 0x1a1a18, 1.2));
+
+const doorMat = mat({ color: 0x2b1d14, roughness: .7 });
+const glassMat = mat({ color: 0x111111, emissive: 0x6b7a4a, emissiveIntensity: .25 });
+for (let z = -4; z > -L + 2; z -= 6) {
+  for (const side of [-1, 1]) {
+    if (rnd() < .3) continue;
+    const d = new THREE.Mesh(new THREE.BoxGeometry(.12, 2.4, 1.15), doorMat);
+    d.position.set(side * (W / 2 - .05), 1.2, z + side * 1.3); scene.add(d);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(.45, .35), glassMat);
+    win.position.set(side * (W / 2 - .12), 1.75, z + side * 1.3); win.rotation.y = -side * Math.PI / 2; scene.add(win);
+  }
+}
+
+// gurneys and drip stands
+const metal = mat({ color: 0x888c88, roughness: .4, metalness: .8 });
+const sheet = mat({ color: 0xcfc9b6, roughness: .95 });
+function gurney(x, z, r) {
+  const g = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(.8, .12, 2), sheet); top.position.y = .85; g.add(top);
+  for (const [lx, lz] of [[-.35, -.9], [.35, -.9], [-.35, .9], [.35, .9]]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .8), metal); leg.position.set(lx, .4, lz); g.add(leg);
+  }
+  g.position.set(x, 0, z); g.rotation.y = r; scene.add(g);
+}
+function drip(x, z) {
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 2), metal); p.position.set(x, 1, z); scene.add(p);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(.18, .26, .06), mat({ color: 0x9fb39a, transparent: true, opacity: .6 }));
+  b.position.set(x, 1.85, z); scene.add(b);
+}
+gurney(2.2, -9, .1); gurney(-2.1, -21, -.25); gurney(2.0, -29, 1.3);
+drip(2.6, -10.5); drip(-2.6, -19);
+const paperMat = mat({ color: 0xd8d2bf, roughness: 1, side: THREE.DoubleSide });
+for (let i = 0; i < 25; i++) plane(.22, .3, paperMat, [(rnd() - .5) * 5, .005, -rnd() * L], [-Math.PI / 2, 0, rnd() * 6]);
+
+// ceiling lamps, one of them flickering
+const lamps = [];
+for (let z = -3; z > -L; z -= 8) {
+  const fix = new THREE.Mesh(new THREE.BoxGeometry(1.2, .08, .3), mat({ color: 0, emissive: 0xffe0b0, emissiveIntensity: 3 }));
+  fix.position.set(0, H - .05, z); scene.add(fix);
+  const l = new THREE.PointLight(0xffd9a8, 18, 14, 1.6); l.position.set(0, H - .4, z); scene.add(l);
+  lamps.push({ l, fix, base: 18 });
+}
+const flickerLamp = lamps[2];
+
+// ---------- characters ----------
+const blobTex = canvasTex((g, s) => {
+  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+}, [1, 1]);
+const blobMat = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false });
+
+function kid({ coat, hair, scale = 1, extra }) {
+  const g = new THREE.Group(), body = new THREE.Group();
+  const m = c => mat({ color: c, roughness: .8 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.28, .6, 6, 14), m(coat)); torso.position.y = .75;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.3, 28, 20), m(0xe6c2a4)); head.position.y = 1.45;
+  const hairM = new THREE.Mesh(new THREE.SphereGeometry(.32, 28, 20, 0, Math.PI * 2, 0, Math.PI * .55), m(hair));
+  hairM.position.y = 1.49; hairM.rotation.x = -.3;
+  body.add(torso, head, hairM);
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.045, 12, 8), mat({ color: 0x111111, roughness: .2 }));
+    eye.position.set(s * .1, 1.47, .27); body.add(eye);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(.08, .07, .45), m(0x1d1d1f)); leg.position.set(s * .12, .22, 0); g.add(leg);
+  }
+  extra?.(body, m);
+  g.add(body);
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blobMat); blob.rotation.x = -Math.PI / 2; blob.position.y = .01; g.add(blob);
+  g.scale.setScalar(scale);
+  g.userData = { body, phase: rnd() * 6 };
+  scene.add(g); return g;
+}
+const malina = kid({ coat: 0x2c4848, hair: 0x3b2214, extra: (b, m) => { // inventor goggles + tool belt
+  for (const s of [-1, 1]) {
+    const gog = new THREE.Mesh(new THREE.TorusGeometry(.08, .025, 8, 16), mat({ color: 0xb08a3e, metalness: .9, roughness: .3 }));
+    gog.position.set(s * .11, 1.66, .22); gog.rotation.x = -.6; b.add(gog);
+  }
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(.29, .04, 8, 24), m(0x4a3020)); belt.position.y = .62; belt.rotation.x = Math.PI / 2; b.add(belt);
+}});
+const louis = kid({ coat: 0x5a3a28, hair: 0x1c1410, scale: .92, extra: (b, m) => { // scarf + satchel
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(.2, .07, 8, 20), m(0x7a1e1e)); scarf.position.y = 1.18; scarf.rotation.x = Math.PI / 2; b.add(scarf);
+  const bag = new THREE.Mesh(new THREE.BoxGeometry(.3, .25, .1), m(0x3e2a18)); bag.position.set(.3, .6, .05); b.add(bag);
+}});
+const presley = kid({ coat: 0xb8a6c8, hair: 0x8a6f9e, scale: .55, extra: (b, m) => { // knitted hat with ears
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(.08, .16, 10), m(0x8a6f9e)); ear.position.set(s * .2, 1.8, 0); b.add(ear);
+  }
+}});
+malina.position.set(0, 0, -2);
+const lantern = new THREE.PointLight(0xffe8c8, 5, 8, 1.5); lantern.position.set(0, 2.6, 1.2); malina.add(lantern);
+louis.position.set(-.8, 0, -.9);
+presley.position.set(.8, 0, -.9);
+
+// Dr. Hollow (Baron Vexmoor in disguise)
+const doctor = new THREE.Group();
+{
+  const coatM = mat({ color: 0xd6d3c8, roughness: .9 });
+  const robe = new THREE.Mesh(new THREE.CylinderGeometry(.28, .5, 1.9, 20), coatM); robe.position.y = .95;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.26, 24, 18), mat({ color: 0xc9b49a, roughness: .8 })); head.position.y = 2.15;
+  const mask = new THREE.Mesh(new THREE.BoxGeometry(.34, .16, .08), coatM); mask.position.set(0, 2.08, .22);
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(.32, .06, .06), mat({ color: 0x111111 })); brow.position.set(0, 2.28, .23);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.24, .26, .12, 20), coatM); cap.position.y = 2.38;
+  const ring = new THREE.Mesh(new THREE.ConeGeometry(.03, .14, 6), mat({ color: 0x050505, emissive: 0x220044, emissiveIntensity: 1.5 }));
+  ring.position.set(.42, 1.0, .1); ring.rotation.z = .5; // the crow-feather ring: the giveaway
+  for (const e of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), mat({ color: 0xffeecc, emissive: 0xffaa55, emissiveIntensity: 1.2 }));
+    eye.position.set(e * .09, 2.19, .23); doctor.add(eye);
+  }
+  doctor.add(robe, head, mask, brow, cap, ring);
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), blobMat); blob.rotation.x = -Math.PI / 2; blob.position.y = .01; doctor.add(blob);
+}
+doctor.position.set(0, 0, -36); doctor.rotation.y = 0;
+scene.add(doctor);
+
+// ---------- junk pickups ----------
+const glow = c => mat({ color: c, emissive: c, emissiveIntensity: 1.4, roughness: .4 });
+const pickups = [
+  { mesh: new THREE.Mesh(new THREE.TorusKnotGeometry(.12, .03, 64, 8, 2, 5), glow(0xc8b27a)), z: -8, x: -1.6,
+    text: `Malina found a bent <b>bedspring</b>. Louis peered down the corridor and shivered. "This place is <b>ominous</b>," he whispered. "That means it feels like something bad is about to happen."` },
+  { mesh: new THREE.Mesh(new THREE.BoxGeometry(.25, .08, .3), glow(0xe6d36a)), z: -17, x: 1.5,
+    text: `A <b>rubber glove</b>, inside out. "Everything here is <b>dilapidated</b>," said Louis. "Old, broken and falling to bits. Like this whole hospital." Presley nodded gravely.` },
+  { mesh: new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, .1, 20), glow(0xd8d8c0)), z: -26, x: -1.2,
+    text: `A roll of <b>bandage tape</b>. Louis was staring at the tall doctor at the end of the hall. "<b>Suspicious</b>," he muttered. "When something seems wrong and you don't trust it."` },
+];
+for (const p of pickups) { p.mesh.position.set(p.x, .6, p.z); scene.add(p.mesh); }
+let collected = 0;
+
+
+// ---------- music: an ORIGINAL gloomy waltz, synthesised live (no audio files) ----------
+// D minor, 3/4. Wheezy accordion-style melody, oom-pah-pah accompaniment; every 2nd time round a music box plays it.
+let actx = null, musicFilter, master, muted = false;
+const BEAT = 60 / 104;
+const bars = [ // [bass note, chord, melody [[midi or null, beats], ...]]
+  [38, [53, 57, 62], [[69, 1], [74, .5], [73, .5], [74, 1]]],
+  [45, [55, 61, 64], [[76, 1.5], [74, .5], [73, 1]]],
+  [38, [53, 57, 62], [[77, 1], [76, .5], [74, .5], [69, 1]]],
+  [43, [55, 58, 62], [[70, 1], [69, .5], [67, .5], [74, 1]]],
+  [38, [53, 57, 62], [[65, 1], [69, 1], [74, 1]]],
+  [46, [53, 58, 62], [[77, 1.5], [76, .5], [74, 1]]],
+  [45, [55, 61, 64], [[73, 1], [76, .5], [79, .5], [76, 1]]],
+  [38, [53, 57, 62], [[74, 2], [null, 1]]],
+];
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+function note(type, midi, t, dur, gain, cutoff, { detune = 0, hold = false } = {}) {
+  const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
+  o.type = type; o.frequency.value = hz(midi); o.detune.value = detune;
+  f.type = 'lowpass'; f.frequency.value = cutoff;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .03);
+  if (hold) { g.gain.setValueAtTime(gain, t + dur - .06); g.gain.linearRampToValueAtTime(0, t + dur); }
+  else g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(f).connect(g).connect(musicFilter); o.start(t); o.stop(t + dur + .05);
+}
+let barIdx = 0, barTime = 0, loopNo = 0;
+function scheduleMusic() {
+  while (barTime < actx.currentTime + .3) {
+    const [bass, chord, mel] = bars[barIdx];
+    note('triangle', bass, barTime, BEAT * .9, .45, 700);
+    for (const b of [1, 2]) for (const m of chord) note('square', m, barTime + b * BEAT, BEAT * .35, .035, 1300);
+    let t = barTime;
+    for (const [m, beats] of mel) {
+      if (m !== null) {
+        if (loopNo % 2) note('triangle', m + 12, t, beats * BEAT * 1.8, .14, 6000);
+        else for (const d of [-7, 7]) note('sawtooth', m, t, beats * BEAT * .95, .05, 2000, { detune: d, hold: true });
+      }
+      t += beats * BEAT;
+    }
+    barTime += 3 * BEAT;
+    if (++barIdx === bars.length) { barIdx = 0; loopNo++; }
+  }
+}
+function startMusic() {
+  if (actx) return;
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  master = actx.createGain(); master.gain.value = .55; master.connect(actx.destination);
+  musicFilter = actx.createBiquadFilter(); musicFilter.type = 'lowpass'; musicFilter.frequency.value = 18000;
+  const len = actx.sampleRate * 2, ir = actx.createBuffer(2, len, actx.sampleRate); // small gloomy room reverb
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (rnd() * 2 - 1) * (1 - i / len) ** 3; }
+  const verb = actx.createConvolver(), wet = actx.createGain(); verb.buffer = ir; wet.gain.value = .3;
+  musicFilter.connect(master); musicFilter.connect(verb).connect(wet).connect(master);
+  barTime = actx.currentTime + .15;
+  setInterval(scheduleMusic, 50);
+}
+$('#mute').addEventListener('click', () => {
+  if (!actx) return;
+  muted = !muted; master.gain.setTargetAtTime(muted ? 0 : .55, actx.currentTime, .1);
+  $('#mute').innerHTML = muted ? 'Music<br>off' : 'Music<br>on';
+});
+
+// ---------- UI helpers ----------
+let narrTimer;
+function narrate(html, ms = 7000) {
+  const n = $('#narr'); n.innerHTML = html; n.style.display = 'block';
+  clearTimeout(narrTimer); narrTimer = setTimeout(() => n.style.display = 'none', ms);
+}
+$('#narr').addEventListener('pointerdown', e => { e.stopPropagation(); $('#narr').style.display = 'none'; });
+
+$('#title').addEventListener('click', () => {
+  $('#title').style.display = 'none';
+  startMusic();
+  narrate(`St. Shiver's Infirmary was the gloomiest hospital in the city, and the Weissman orphans had been sent to <i>live</i> in it. ` +
+    `Malina could build almost anything out of junk. Unfortunately, there was plenty of junk.`, 9000);
+});
+
+$('#invent').disabled = true;
+$('#invent').addEventListener('click', () => narrate(
+  `Malina twisted the bedspring, stretched the glove over it and taped the lot together with a very determined face. ` +
+  `<b>A Grabber-Glove!</b> <i>(Inventing comes in the full game.)</i>`));
+
+// Presley: once per REAL day
+const today = new Date().toDateString();
+if (new URLSearchParams(location.search).has('reset')) localStorage.removeItem('tt-mind');
+const mindBtn = $('#mind');
+function refreshMind() {
+  const used = localStorage.getItem('tt-mind') === today;
+  mindBtn.disabled = used;
+  mindBtn.innerHTML = used ? 'Presley is<br>sleepy<br>(tomorrow)' : 'Presley:<br>read minds';
+}
+refreshMind();
+
+const thoughts = [
+  { obj: doctor, y: 2.7, text: `"Heh heh. Nobody suspects BARON VEXMOOR under this mask. Soon those children will be my henchpeople!"` },
+  { obj: louis, y: 1.9, text: `"I wish I had a book about escaping hospitals."` },
+  { obj: malina, y: 2.0, text: `"A bedspring, a glove and some tape... I could build something with those."` },
+];
+for (const t of thoughts) { t.el = document.createElement('div'); t.el.className = 'bubble'; t.el.textContent = t.text; document.body.append(t.el); }
+
+let mindLeft = 0, timeScale = 1;
+mindBtn.addEventListener('click', () => {
+  if (localStorage.getItem('tt-mind') === today) return;
+  localStorage.setItem('tt-mind', today); refreshMind();
+  mindLeft = 10; $('#timer').style.display = 'block';
+});
+
+// ---------- input: floating joystick (left half), look-drag (right half), WASD ----------
+let joyId = null, joyCx = 0, joyCy = 0, joyX = 0, joyY = 0, lookId = null, lastX = 0, lastY = 0;
+let yaw = 0, pitch = .25;
+const stick = $('#stick'), knob = $('#knob');
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.clientX < innerWidth / 2 && joyId === null) {
+    joyId = e.pointerId; joyCx = e.clientX; joyCy = e.clientY;
+    stick.style.left = joyCx - 65 + 'px'; stick.style.top = joyCy - 65 + 'px';
+  } else if (lookId === null) { lookId = e.pointerId; lastX = e.clientX; lastY = e.clientY; }
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId === joyId) {
+    let dx = (e.clientX - joyCx) / 55, dy = (e.clientY - joyCy) / 55;
+    const len = Math.hypot(dx, dy); if (len > 1) { dx /= len; dy /= len; }
+    joyX = dx; joyY = dy; knob.style.transform = `translate(${dx * 40}px,${dy * 40}px)`;
+  } else if (e.pointerId === lookId) {
+    yaw -= (e.clientX - lastX) * .006;
+    pitch = Math.min(.8, Math.max(-.1, pitch + (e.clientY - lastY) * .004));
+    lastX = e.clientX; lastY = e.clientY;
+  }
+});
+function release(e) {
+  if (e.pointerId === joyId) {
+    joyId = null; joyX = joyY = 0; knob.style.transform = '';
+    stick.style.left = '40px'; stick.style.top = 'calc(100% - 170px)';
+  }
+  if (e.pointerId === lookId) lookId = null;
+}
+addEventListener('pointerup', release); addEventListener('pointercancel', release);
+const keys = {};
+addEventListener('keydown', e => keys[e.code] = true);
+addEventListener('keyup', e => keys[e.code] = false);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+const camTarget = new THREE.Vector3(), tmp = new THREE.Vector3();
+let warnedDoctor = false, elapsed = 0, wasReading = false;
+
+function animateKid(k, moving, dt) {
+  const b = k.userData.body;
+  k.userData.phase += dt * (moving ? 11 : 2);
+  b.position.y = moving ? Math.abs(Math.sin(k.userData.phase)) * .06 : Math.sin(k.userData.phase) * .01;
+  b.rotation.z = moving ? Math.sin(k.userData.phase) * .06 : 0;
+}
+function turnTo(obj, dx, dz, dt) {
+  const target = Math.atan2(dx, dz);
+  let d = target - obj.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+  obj.rotation.y += d * Math.min(1, dt * 10);
+}
+function follow(k, side, dt) {
+  const fx = Math.sin(malina.rotation.y), fz = Math.cos(malina.rotation.y);
+  const tx = malina.position.x - fx * 1.1 + fz * side * .7;
+  const tz = malina.position.z - fz * 1.1 - fx * side * .7;
+  const dx = tx - k.position.x, dz = tz - k.position.z, dist = Math.hypot(dx, dz);
+  const moving = dist > .25;
+  if (moving) {
+    const sp = Math.min(dist, 1) * 3.6 * dt;
+    k.position.x += dx / dist * sp; k.position.z += dz / dist * sp;
+    turnTo(k, dx, dz, dt);
+  }
+  animateKid(k, moving, dt);
+}
+
+function tick() {
+  const rdt = Math.min(clock.getDelta(), .05);
+  // mind-reading slow motion
+  if (mindLeft > 0) {
+    mindLeft -= rdt;
+    $('#timer').textContent = Math.ceil(Math.max(mindLeft, 0));
+    if (mindLeft <= 0) $('#timer').style.display = 'none';
+  }
+  const reading = mindLeft > 0;
+  timeScale += ((reading ? .3 : 1) - timeScale) * Math.min(1, rdt * 4);
+  grade.uniforms.magic.value += ((reading ? .8 : 0) - grade.uniforms.magic.value) * Math.min(1, rdt * 4);
+  const dt = rdt * timeScale;
+  if (actx && reading !== wasReading) { musicFilter.frequency.setTargetAtTime(reading ? 600 : 18000, actx.currentTime, .3); wasReading = reading; }
+  elapsed += dt;
+
+  // movement relative to the camera
+  let ix = joyX + ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0);
+  let iy = joyY + ((keys.KeyS || keys.ArrowDown) ? 1 : 0) - ((keys.KeyW || keys.ArrowUp) ? 1 : 0);
+  const len = Math.hypot(ix, iy);
+  if (len > 1) { ix /= len; iy /= len; }
+  const moving = len > .08;
+  if (moving) {
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const mx = rx * ix - fx * iy, mz = rz * ix - fz * iy;
+    malina.position.x = THREE.MathUtils.clamp(malina.position.x + mx * 3.4 * dt, -W / 2 + .45, W / 2 - .45);
+    malina.position.z = THREE.MathUtils.clamp(malina.position.z + mz * 3.4 * dt, -L + 5.5, -.6);
+    turnTo(malina, mx, mz, dt);
+  }
+  animateKid(malina, moving, dt);
+  follow(louis, -1, dt);
+  follow(presley, 1, dt);
+
+  // pickups
+  for (const p of pickups) {
+    if (p.done) continue;
+    p.mesh.rotation.y += dt * 1.5; p.mesh.position.y = .6 + Math.sin(elapsed * 2 + p.z) * .08;
+    if (Math.hypot(p.mesh.position.x - malina.position.x, p.mesh.position.z - malina.position.z) < 1.1) {
+      p.done = true; scene.remove(p.mesh); collected++;
+      $('#hud').textContent = `Junk: ${collected} / 3`;
+      $('#invent').innerHTML = `Invent<br>(${collected}/3)`;
+      $('#invent').disabled = collected < 3;
+      narrate(p.text + (collected === 3 ? ` <i>Malina has an idea. Tap Invent.</i>` : ''), 9000);
+    }
+  }
+
+  // the doctor
+  doctor.position.y = Math.sin(elapsed * 1.3) * .02;
+  turnTo(doctor, malina.position.x - doctor.position.x, malina.position.z - doctor.position.z, dt * .3);
+  if (!warnedDoctor && malina.position.z < -27) {
+    warnedDoctor = true;
+    narrate(`At the end of the corridor stood a very tall doctor in a surgical mask. He had one enormous eyebrow, and he was smiling ` +
+      `at the children in a way no doctor should. <i>(Presley could find out what he's thinking...)</i>`, 9000);
+  }
+
+  // flickering lamp
+  const on = rnd() > (Math.sin(elapsed * 3) > .6 ? .5 : .03);
+  flickerLamp.l.intensity = on ? flickerLamp.base : 5;
+  flickerLamp.fix.material.emissiveIntensity = on ? 3 : .2;
+
+  // third-person camera
+  const dist = 4.2, hgt = 1.4 + pitch * 2.2;
+  camTarget.set(malina.position.x + Math.sin(yaw) * dist, hgt, malina.position.z + Math.cos(yaw) * dist);
+  camTarget.x = THREE.MathUtils.clamp(camTarget.x, -W / 2 + .25, W / 2 - .25);
+  camTarget.z = THREE.MathUtils.clamp(camTarget.z, -L + .25, -.25);
+  camTarget.y = Math.min(camTarget.y, H - .3);
+  camera.position.lerp(camTarget, 1 - Math.exp(-8 * rdt));
+  camera.lookAt(tmp.set(malina.position.x, 1.2, malina.position.z));
+
+  // thought bubbles
+  for (const t of thoughts) {
+    tmp.copy(t.obj.position); tmp.y += t.y; tmp.project(camera);
+    const visible = reading && tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1 &&
+      t.obj.position.distanceTo(malina.position) < 16;
+    t.el.style.display = visible ? 'block' : 'none';
+    if (visible) { t.el.style.left = (tmp.x + 1) / 2 * innerWidth + 'px'; t.el.style.top = (1 - tmp.y) / 2 * innerHeight + 'px'; }
+  }
+
+  grade.uniforms.time.value = elapsed % 10;
+  composer.render(rdt);
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+attachments/
+CLAUDE.md
+AGENTS.md
+.claude/
+.DS_Store
+*.log
+.kepler-owner
