@@ -501,5 +501,8 @@ export async function showComplete(G) {
   S.done = true; G.clue('mystery'); G.save(); G.chase = null; G.lock++;
   document.body.classList.remove('finale', 'talk'); ui.cine(false); ui.hud(false);
   G.audio.setMood('complete'); G.audio.womp();
-  if (await ui.complete(S, Math.max(1, Math.round(S.t / 60))) === 'again') { try { localStorage.removeItem('tt-save-v1'); } catch { /* nothing to clear */ } location.reload(); }
+  try { localStorage.setItem('tt-ch2', '1'); } catch { /* private browsing */ }                // Chapter Two is now on the title screen
+  const r = await ui.complete(S, Math.max(1, Math.round(S.t / 60)), { next: true });
+  if (r === 'next') return G.nextChapter();
+  try { localStorage.removeItem('tt-save-v1'); } catch { /* nothing to clear */ } location.reload();
 }

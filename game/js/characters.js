@@ -2,15 +2,16 @@
 // Stop-motion-puppet style: big heads, thin limbs, felt-like colours. Each bone is one or two merged meshes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mat4, rand, rr, canvasTex, blobShadow, damp, clamp, additive, TEX } from './gfx.js';
+import { mat4, rand, rr, canvasTex, blobShadow, damp, clamp, additive, TEX, textTex } from './gfx.js';
 
 const PI = Math.PI, H = PI / 2;
 const MAT = {};
 function mats() {
   if (MAT.cloth) return MAT;
   MAT.cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84, side: THREE.DoubleSide });
-  MAT.skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, emissive: 0x4a2418, emissiveIntensity: .14 });
+  MAT.skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, emissive: 0x4a2418, emissiveIntensity: .12 });
   MAT.shiny = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .85 });
+  MAT.cloth.bumpMap = TEX.fabric; MAT.cloth.bumpScale = 1.0;                    // woven, not plastic
   MAT.gloss = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, envMapIntensity: .6 });
   return MAT;
 }
@@ -85,6 +86,10 @@ export const POSES = {
   rage: { armL: [-2.6, 0, .5], armR: [-2.6, 0, -.5], foreL: [-1.0, 0, 0], foreR: [-1.0, 0, 0], torso: [-.1, 0, 0] },
   grab: { armL: [-1.45, 0, -.1], armR: [-1.45, 0, .1], foreL: [-.25, 0, 0], foreR: [-.25, 0, 0], torso: [.3, 0, 0] },
   squash: { armL: [-1.5, 0, 1.0], armR: [-1.5, 0, -1.0], foreL: [-.4, 0, 0], foreR: [-.4, 0, 0], torso: [-.2, 0, 0], head: [-.3, 0, 0] },
+  crouch: { legL: [-1.25, 0, .1], legR: [-1.25, 0, -.1], shinL: [1.9, 0, 0], shinR: [1.9, 0, 0], torso: [.35, 0, 0], armL: [-.5, 0, .2], armR: [-.5, 0, -.2], foreL: [-1.4, 0, 0], foreR: [-1.4, 0, 0], bodyY: -.26 },
+  hold: { armR: [-2.2, 0, -.2], foreR: [-.5, 0, 0], armL: [.1, 0, .5], torso: [-.08, 0, 0] },
+  sign: { armR: [-1.25, 0, -.15], foreR: [-.35, 0, 0], armL: [.6, 0, -.3], foreL: [-.6, 0, 0], torso: [.1, 0, 0] },
+  lectern: { armL: [-.9, 0, .25], armR: [-.9, 0, -.25], foreL: [-.5, 0, 0], foreR: [-.5, 0, 0], torso: [.1, 0, 0] },
   limp: { armL: [0, 0, .12], armR: [0, 0, -.12], head: [.55, 0, .15], torso: [.1, 0, 0], legL: [.05, 0, .05], legR: [-.05, 0, -.05] },
 };
 const JOINTS = ['torso', 'head', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR'];
@@ -170,8 +175,8 @@ export class Puppet {
       legL: [-s * A, 0, 0], legR: [s * A, 0, 0],
       shinL: [Math.max(0, co) * 1.1 * w + .04, 0, 0], shinR: [Math.max(0, -co) * 1.1 * w + .04, 0, 0],
       armL: [s * A * .85, 0, .07 + (c.armOut || 0) + Math.sin(t * 1.3) * .012], armR: [-s * A * .85, 0, -.07 - (c.armOut || 0) - Math.sin(t * 1.3 + 1) * .012],
-      foreL: [-.12 - .35 * w - Math.max(0, -s) * .3 * w, 0, 0], foreR: [-.12 - .35 * w - Math.max(0, s) * .3 * w, 0, 0],
-      torso: [.07 * w + Math.sin(t * 1.6) * .012, s * .1 * w, (c.waddle || 0) * s * w], head: [0, 0, 0],
+      foreL: [-.15 - .45 * w - Math.max(0, -s) * .55 * w, 0, 0], foreR: [-.15 - .45 * w - Math.max(0, s) * .55 * w, 0, 0],
+      torso: [.1 * w + Math.sin(t * 1.6) * .012, s * .16 * w, (c.waddle || 0) * s * w], head: [0, 0, 0],
     };
     const pose = this.pose || this.basePose;
     for (const j of JOINTS) {
@@ -180,8 +185,13 @@ export class Puppet {
       if (j !== 'head') J[j].rotation.set(q.x, q.y, q.z);
     }
     this.bodyY = damp(this.bodyY, pose?.bodyY ?? 0, this.poseK, dt);
-    this.body.position.y = this.bodyY - Math.abs(co) * .03 * w + Math.sin(t * 1.6) * .004;
-    this.body.rotation.z = s * .03 * w; J.hips.rotation.y = -s * .07 * w;
+    // standing about: breathe, shift weight from foot to foot, rock on the heels now and then
+    const idle = pose ? 0 : 1 - Math.min(1, w * 4), br = Math.sin(t * 1.7), sway = Math.sin(t * .55) * idle, rock = Math.max(0, Math.sin(t * .31 + 2)) ** 10 * idle;
+    J.torso.scale.set(1 + br * .012, 1 + br * .016, 1 + br * .022);
+    J.torso.rotation.z += -sway * .05; J.torso.rotation.x += -rock * .07; J.legL.rotation.z += sway * .04; J.legR.rotation.z += sway * .04;
+    this.body.position.y = this.bodyY - Math.abs(co) * .045 * w + Math.sin(t * 1.7) * .004 + rock * .018;
+    this.body.position.x = sway * .014;
+    this.body.rotation.z = s * .04 * w - sway * .03; J.hips.rotation.y = -s * .1 * w;
     // head: follow a look target, or drift about gently
     let yaw = Math.sin(t * .37) * .18 * (1 - w), pitch = Math.sin(t * .29) * .05;
     lookAt = lookAt ?? this.look;
@@ -191,7 +201,7 @@ export class Puppet {
       if (Math.abs(a) < 1.9) { yaw = clamp(a, -1.0, 1.0); pitch = clamp(-((lookAt.y ?? 1.2) - c.eyeH * (c.s || 1)) / Math.max(.6, Math.hypot(dx, dz)), -.5, .5); }
     }
     this.headYaw = damp(this.headYaw, yaw, 5, dt); this.headPitch = damp(this.headPitch, pitch, 5, dt);
-    J.head.rotation.set(st.head.x + this.headPitch * .8, this.headYaw * .8, st.head.z);
+    J.head.rotation.set(st.head.x + this.headPitch * .8 + Math.sin(ph * 2) * .045 * w, this.headYaw * .8, st.head.z + Math.sin(t * .55) * .03 * (1 - Math.min(1, w * 4)) - s * .03 * w);
     const f = this.face;
     if (f.eyes) {
       this.blinkT -= dt; if (this.blinkT < 0) this.blinkT = rr(2, 5.5);
@@ -203,19 +213,30 @@ export class Puppet {
   }
 }
 
-// ---------- the Weissman children ----------
-const KID = { hipY: .60, thigh: .29, shin: .27, hipW: .075, shW: .168, shY: .385, neckY: .455, upper: .2, fore: .19, R: .18, headY: .185, eyeH: 1.25, stride: 1.15, walk: 2.6, blob: .95 };
+// A hand with a palm, four fingers and a thumb (hanging at the wearer's side, thumb forwards).
+function hand(f, skin, y, k = 1, o = { kind: 'skin', jitter: .03 }) {
+  f.sph(.036 * k, skin, 0, y, 0, .7, 1.1, 1, o);
+  for (let i = 0; i < 4; i++) f.cap(.0105 * k, .036 * k, skin, 0, y - .026 * k, (i - 1.5) * .0185 * k, (i - 1.5) * -.12, 0, o);
+  f.cap(.012 * k, .03 * k, skin, 0, y - .004 * k, .034 * k, -.85, 0, o);
+}
 
-function kidHead(P, c, pup, { skin, blush, iris, hairLiner = 0x2a1a14, eye = { r: .25, x: .36, y: .02, z: .74 }, brow }) {
+// ---------- the Weissman children ----------
+const KID = { hipY: .60, thigh: .29, shin: .27, hipW: .075, shW: .158, shY: .385, neckY: .462, upper: .2, fore: .19, R: .163, headY: .185, eyeH: 1.25, stride: 1.15, walk: 2.6, blob: .95 };
+
+function kidHead(P, c, pup, { skin, blush, iris, hairLiner = 0x2a1a14, eye = { r: .25, x: .38, y: .02, z: .74 }, brow, freckles = false }) {
   const R = c.R, cy = c.headY, h = P.head, sk = { kind: 'skin', jitter: .03 };
-  h.cyl(.26 * R, .3 * R, .4 * R, skin, 0, .02, 0, 0, 0, sk);
+  h.cyl(.2 * R, .24 * R, .5 * R, skin, 0, 0, 0, 0, 0, sk);
   h.sph(R, skin, 0, cy, 0, 1, 1.05, .98, sk);
   h.sph(.8 * R, skin, 0, cy - .3 * R, .1 * R, 1, .9, .95, sk);                               // chin and cheeks
+  h.sph(.3 * R, skin, 0, cy - .92 * R, .34 * R, 1.2, .7, .9, sk);                            // a proper little chin
   for (const sg of [1, -1]) {
     h.sph(.22 * R, skin, sg * .98 * R, cy - .05 * R, -.05 * R, .5, 1, .8, sk);                // ears
-    h.sph(.24 * R, blush, sg * .55 * R, cy - .3 * R, .62 * R, 1, .8, .55, sk);                // rosy cheeks
+    h.sph(.2 * R, blush, sg * .58 * R, cy - .32 * R, .66 * R, 1, .7, .4, sk);                 // rosy cheeks
+    h.sph(.1 * R, blush, sg * .98 * R, cy - .05 * R, .0, .4, .7, .5, sk);                     // inside of the ear
   }
-  h.sph(.11 * R, blush, 0, cy - .13 * R, .99 * R, 1, .9, 1, sk);                              // button nose
+  h.sph(.1 * R, skin, 0, cy - .06 * R, .95 * R, .8, 1.5, .9, sk); h.sph(.1 * R, blush, 0, cy - .16 * R, 1.02 * R, 1.05, .85, .9, sk);   // a nose with a bridge
+  if (freckles) for (const [fx, fy] of [[.2, -.1], [.3, -.16], [.42, -.08], [-.22, -.12], [-.34, -.07], [-.4, -.17], [.08, -.03], [-.1, -.04]]) h.sph(.022 * R, 0xb07a58, fx * R, cy + fy * R, Math.sqrt(1 - fx * fx) * .93 * R, 1, 1, .3, sk);
+  for (const sg of [1, -1]) h.tor(eye.r * R * 1.0, eye.r * R * .055, hairLiner, sg * eye.x * R, cy + (eye.y + .03) * R, (eye.z + eye.r * .62) * R, -.15, sg * .28, 0, { jitter: 0 }, PI);   // lashes
   pup.addEyes(P, c, { iris, ...eye, lidColor: skin, liner: hairLiner, brow });
   pup.addMouth(c, {});
 }
@@ -224,7 +245,7 @@ export function makeMalina() {
   const c = { ...KID, s: 1 }, TEAL = 0x2f8580, TEAL_D = 0x1d5556, HAIR = 0x5a321a, SKIN = 0xecc7a8;
   return new Puppet(c, (P, c, pup) => {
     const R = c.R, cy = c.headY;
-    kidHead(P, c, pup, { skin: SKIN, blush: 0xe8a898, iris: 0x4f8a5a, brow: HAIR });
+    kidHead(P, c, pup, { skin: SKIN, blush: 0xe8a898, iris: 0x4f8a5a, brow: HAIR, freckles: true });
     const h = P.head, hair = { bottom: 0x2e170c };
     h.add(new THREE.SphereGeometry(1.07 * R, 20, 14, H + 1.0, PI * 2 - 2.0, 0, 2.0), HAIR, mat4(0, cy, 0), hair);       // bob: back and sides
     h.add(new THREE.SphereGeometry(1.08 * R, 20, 8, 0, PI * 2, 0, 1.0), HAIR, mat4(0, cy, 0, -.42), hair);              // crown
@@ -246,14 +267,20 @@ export function makeMalina() {
     for (const sg of [1, -1]) t.box(.07, .13, .012, 0x4aa39c, sg * .05, .36, .128, -.12, 0, sg * .5);                   // lapels
     for (const [y, z] of [[.26, .136], [.17, .13], [.08, .134], [-.02, .148]]) t.sph(.016, 0xd9b25f, 0, y, z, 1, 1, .6, sh);
     t.tor(.172, .024, 0x5a3a22, 0, .075, 0, H, 0, 0, undefined, PI * 2, 1, .8, 1);                                      // tool belt
+    t.tor(.214, .014, TEAL_D, 0, -.225, 0, H, 0, 0, undefined, PI * 2, 1, .8, 1);                                       // hem, pocket flaps, a seam down the back
+    for (const sg of [1, -1]) t.box(.07, .03, .012, TEAL_D, sg * .1, -.07, .148, 0, 0, sg * -.08);
+    t.box(.008, .5, .01, TEAL_D, 0, .1, -.14); t.box(.06, .07, .01, 0x8a5a34, -.1, -.14, .155, -.1, 0, .2);
     t.box(.05, .055, .02, 0xd9b25f, 0, .075, .15, 0, 0, 0, sh);
     t.box(.075, .1, .05, 0x6b4428, .125, .03, .095, 0, -.5); t.box(.075, .1, .05, 0x6b4428, -.125, .03, .095, 0, .5);
     t.box(.018, .15, .012, 0xaab0ac, -.19, -.02, .02, 0, 0, .1, sh); t.tor(.022, .008, 0xaab0ac, -.19, .07, .02, 0, H, 0, sh);   // spanner
     t.cyl(.016, .016, .09, 0xd8a020, .19, .03, .02); t.cyl(.006, .006, .09, 0xaab0ac, .19, -.05, .02, 0, 0, sh);        // screwdriver
     for (const s of ['L', 'R']) {
-      P['arm' + s].cap(.047, c.upper, TEAL); P['fore' + s].cap(.043, c.fore - .04, TEAL, 0, 0, 0, 0, 0, { bottom: TEAL_D });
-      P['fore' + s].cyl(.052, .05, .035, 0x4aa39c, 0, -.165, 0); P['fore' + s].sph(.046, SKIN, 0, -.215, 0, 1, 1.1, .9, { kind: 'skin' });
-      P['leg' + s].cap(.055, c.thigh, 0x34343c); P['shin' + s].cap(.045, .14, 0x34343c);
+      P['arm' + s].cap(.041, c.upper, TEAL); P['arm' + s].sph(.052, TEAL, 0, -.01, 0, 1, .8, 1); P['fore' + s].cap(.037, c.fore - .04, TEAL, 0, 0, 0, 0, 0, { bottom: TEAL_D });
+      P['fore' + s].box(.05, .06, .012, 0x8a5a34, 0, -.02, -.036);                                                       // elbow patch
+      P['fore' + s].cyl(.047, .045, .035, 0x4aa39c, 0, -.165, 0); hand(P['fore' + s], SKIN, -.215);
+      P['leg' + s].cap(.048, c.thigh, 0x34343c); P['shin' + s].cap(.04, .14, 0x34343c); P['shin' + s].sph(.046, 0x34343c, 0, 0, .012, 1, 1, .9);
+      for (const y of [-.17, -.2, -.23]) P['shin' + s].box(.05, .006, .012, 0xd8c8a0, 0, y, .052);                        // boot laces
+      P['shin' + s].tor(.057, .012, 0x3a2414, 0, -.135, 0, H, 0, 0);
       P['shin' + s].cyl(.056, .052, .14, 0x5a3a22, 0, -.2, 0); P['shin' + s].cap(.055, .1, 0x5a3a22, 0, -.26, -.03, -H, 0, { bottom: 0x2a1a10 });
       P['shin' + s].box(.11, .025, .21, 0x1c120c, 0, -.3, .03);
     }
@@ -264,7 +291,7 @@ export function makeLouis() {
   const c = { ...KID, s: .92, eyeH: 1.25 }, BROWN = 0x8a5c3a, BROWN_D = 0x553622, HAIR = 0x2a1c14, SKIN = 0xe6bd9c, RED = 0xb02222;
   return new Puppet(c, (P, c, pup) => {
     const R = c.R, cy = c.headY;
-    kidHead(P, c, pup, { skin: SKIN, blush: 0xe09a8a, iris: 0x7a5230, brow: HAIR });
+    kidHead(P, c, pup, { skin: SKIN, blush: 0xe09a8a, iris: 0x7a5230, brow: HAIR, freckles: true });
     const h = P.head, hair = { bottom: 0x120c08 };
     h.add(new THREE.SphereGeometry(1.06 * R, 20, 10, 0, PI * 2, 0, 1.2), HAIR, mat4(0, cy, 0, -.3), hair);
     h.add(new THREE.SphereGeometry(1.05 * R, 20, 10, H + 1.25, PI * 2 - 2.5, .9, 1.0), HAIR, mat4(0, cy, 0), hair);
@@ -277,6 +304,8 @@ export function makeLouis() {
     t.lathe([[.2, -.13], [.195, -.11], [.175, .02], [.162, .12], [.16, .2], [.172, .32], [.15, .4], [.085, .45], [.07, .47]], BROWN, 0, 0, 0, .8, { bottom: BROWN_D });
     for (const y of [.27, .17, .07]) t.sph(.015, 0x2a1c14, .03, y, .134, 1, 1, .6);
     t.box(.09, .07, .012, BROWN_D, -.09, .02, .142, 0, 0, 0);                                 // pocket
+    t.tor(.2, .013, BROWN_D, 0, -.125, 0, H, 0, 0, undefined, PI * 2, 1, .8, 1); t.box(.008, .4, .01, BROWN_D, 0, .1, -.135);      // hem and back seam
+    for (const sg of [1, -1]) t.box(.075, .11, .012, BROWN_D, sg * .06, .37, .125, -.15, 0, sg * .55);                  // collar turned up against the weather
     t.tor(.1, .045, RED, 0, .44, 0, H, 0, 0, undefined, PI * 2, 1, 1, 1.25);                  // red scarf
     t.tor(.215, .014, 0x4a2e1a, 0, .2, 0, H - .78, H, 0, undefined, PI * 2, .82, 1, 1);           // satchel strap
     t.box(.2, .17, .075, 0x6b4428, .2, -.06, .04, 0, -.25); t.box(.21, .09, .08, 0x7d5232, .2, 0, .045, 0, -.25);
@@ -287,9 +316,9 @@ export function makeLouis() {
     for (const x of [-.02, 0, .02]) tp.box(.012, .04, .012, 0xd8c8a0, x - .015, -.31, .02); tp.build(tail);
     pup.extras.push((dt, time, w, s) => { tail.rotation.x = -.1 - w * .25 + Math.sin(time * 2) * .03; tail.rotation.z = s * .18 * w; });
     for (const s of ['L', 'R']) {
-      P['arm' + s].cap(.047, c.upper, BROWN); P['fore' + s].cap(.043, c.fore - .04, BROWN, 0, 0, 0, 0, 0, { bottom: BROWN_D });
-      P['fore' + s].sph(.046, SKIN, 0, -.215, 0, 1, 1.1, .9, { kind: 'skin' });
-      P['leg' + s].cap(.06, c.thigh - .03, 0x4a4640); P['shin' + s].cap(.042, .17, 0x9a988a); P['shin' + s].cyl(.047, .047, .03, 0xb02222, 0, -.04, 0);
+      P['arm' + s].cap(.041, c.upper, BROWN); P['arm' + s].sph(.052, BROWN, 0, -.01, 0, 1, .8, 1); P['fore' + s].cap(.037, c.fore - .04, BROWN, 0, 0, 0, 0, 0, { bottom: BROWN_D });
+      P['fore' + s].box(.052, .065, .012, 0x3a5a4a, 0, -.02, -.036); P['fore' + s].cyl(.045, .043, .03, BROWN_D, 0, -.165, 0); hand(P['fore' + s], SKIN, -.215);
+      P['leg' + s].cap(.054, c.thigh - .03, 0x4a4640); P['leg' + s].tor(.056, .012, 0x3a3630, 0, -c.thigh + .03, 0, H, 0, 0); P['shin' + s].cap(.037, .17, 0x9a988a); P['shin' + s].cyl(.047, .047, .03, 0xb02222, 0, -.04, 0);
       P['shin' + s].cap(.055, .1, 0x2a2420, 0, -.265, -.03, -H); P['shin' + s].box(.11, .025, .2, 0x14100c, 0, -.3, .03);
     }
   });
@@ -314,8 +343,10 @@ export function makePresley() {
     t.lathe([[.04, -.06], [.12, -.05], [.165, .03], [.16, .13], [.125, .23], [.07, .28], [.055, .3]], LILAC, 0, 0, 0, .9, { bottom: LILAC_D });
     t.tor(.075, .022, 0xf0e6ff, 0, .275, 0, H, 0, 0); t.sph(.022, 0xf0e6ff, 0, .18, .148, 1, 1, .5);
     t.sph(.022, 0xf0e6ff, 0, .1, .152, 1, 1, .5);
+    for (let i = 0; i < 12; i++) t.sph(.014, i % 2 ? 0xf0e6ff : HAT, Math.sin(i * PI / 6) * .166, .045, Math.cos(i * PI / 6) * .15, 1, 1, .5);     // knitted pattern
+    for (const y of [.55, .75]) P.head.tor(Math.sqrt(1 - y * y) * 1.11 * R, .03 * R, 0x8460c4, 0, cy + y * R * .95, -.3 * y * R, H - .3, 0, 0, { jitter: .16 });
     for (const s of ['L', 'R']) {
-      P['arm' + s].cap(.042, c.upper, LILAC); P['fore' + s].cap(.04, c.fore - .03, LILAC); P['fore' + s].sph(.045, HAT, 0, -.12, 0, 1, 1, 1, { jitter: .16 });
+      P['arm' + s].cap(.042, c.upper, LILAC); P['fore' + s].cap(.04, c.fore - .03, LILAC); P['fore' + s].sph(.043, HAT, 0, -.12, 0, .8, 1.1, 1, { jitter: .16 }); P['fore' + s].sph(.02, HAT, 0, -.11, .04, 1, 1.3, 1, { jitter: .16 }); P['fore' + s].tor(.04, .012, 0xf0e6ff, 0, -.085, 0, H, 0, 0);
       P['leg' + s].cap(.052, c.thigh, LILAC, 0, 0, 0, 0, 0, { bottom: LILAC_D }); P['shin' + s].cap(.046, c.shin - .04, LILAC_D);
       P['shin' + s].sph(.06, 0xf0e6ff, 0, -.095, .025, 1, .75, 1.35);
     }
@@ -406,13 +437,83 @@ export function makeVillain() {
   rp.add(new THREE.ConeGeometry(.026, .13, 4), 0x08080c, mat4(.01, 0, .05, H, 0, .3, 1, 1, .3), { kind: 'shiny' });
   rp.add(new THREE.ConeGeometry(.02, .05, 4), 0x08080c, mat4(.01, 0, -.02, -H, 0, .3, 1, 1, .3), { kind: 'shiny' }); rp.build(ringG);
   v.ringGlow = new THREE.Mesh(new THREE.PlaneGeometry(.32, .32), additive({ map: TEX.glow, color: 0xb070ff, opacity: 0 })); ringG.add(v.ringGlow);
+  // Chapter 2's disguise: Principal Roomxev. A gown, a mortarboard, spectacles, white gloves and a name badge.
+  const dis2 = [], GOWN = 0x26352f, GOWN_D = 0x121a17, MAROON = 0x6a1f2a, GOLD = 0xc8a23c, GLOVE = 0xe8e4d6;
+  piece('torso', p => {
+    p.lathe([[.37, -.78], [.32, -.5], [.245, -.2], [.212, .1], [.226, .45], [.234, .6], [.14, .69], [.1, .715]], GOWN, 0, 0, 0, .72, { bottom: GOWN_D });
+    for (const sg of [1, -1]) p.box(.07, .95, .014, MAROON, sg * .075, .12, .168, -.07, 0, sg * .04);
+    p.tor(.105, .03, 0xe8e4d8, 0, .7, 0, H, 0, 0); p.box(.05, .09, .012, 0xe8e4d8, 0, .62, .15, -.2);
+    p.box(.15, .06, .012, GOLD, -.125, .4, .168, -.08, 0, 0, { kind: 'shiny' });
+  }, dis2);
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(.135, .045), new THREE.MeshBasicMaterial({ map: textTex('ROOMXEV', { w: 256, h: 86, font: 'bold 46px Georgia', grime: false }) }));
+  badge.position.set(-.125, .4, .176); badge.rotation.x = -.08; J.torso.add(badge); dis2.push(badge);
+  for (const s of ['L', 'R']) {
+    piece('arm' + s, p => p.cap(.066, c.upper, GOWN), dis2);
+    piece('fore' + s, p => { p.lathe([[.06, 0], [.075, -.12], [.11, -.27], [.1, -.275]], GOWN, 0, 0, 0, 1, { bottom: MAROON }); }, dis2);
+  }
+  const glove = p => { p.sph(.06, GLOVE, 0, -.37, 0, .95, 1.45, .8); for (let i = 0; i < 4; i++) p.cap(.016, .09, GLOVE, (i - 1.5) * .026, -.41, .01, -.2); p.cyl(.058, .052, .05, GLOVE, 0, -.3, 0); };
+  v.gloveL = piece('foreL', glove, dis2); piece('foreR', glove, dis2);
+  piece('head', p => {
+    p.cyl(.72 * R, .8 * R, .42 * R, 0x101014, 0, cy + 1.0 * R, -.05 * R); p.box(2.1 * R, .06 * R, 2.1 * R, 0x101014, 0, cy + 1.24 * R, -.05 * R, -.08, .5);
+    p.cyl(.008, .008, .6 * R, GOLD, .8 * R, cy + .95 * R, .5 * R, 0, 0, { kind: 'shiny' }); p.sph(.1 * R, GOLD, .8 * R, cy + .62 * R, .5 * R, 1, 1.6, 1, { kind: 'shiny' });
+    for (const sg of [1, -1]) p.tor(.25 * R, .028 * R, GOLD, sg * .36 * R, cy + .16 * R, .9 * R, 0, sg * .2, 0, { kind: 'shiny' });
+    p.box(.2 * R, .03 * R, .03 * R, GOLD, 0, cy + .2 * R, .95 * R, 0, 0, 0, { kind: 'shiny' });
+  }, dis2);
+  for (const m of dis2) m.visible = false;
   v.disguised = true;
-  v.setDisguise = on => { v.disguised = on; for (const m of dis) m.visible = on; for (const m of feathers) m.visible = !on; };
+  // kind: 'doctor' (Chapter 1) or 'principal' (Chapter 2). gloveOff: his left glove has been torn, and the ring shows.
+  v.setDisguise = (on, kind = 'doctor', gloveOff = false) => {
+    v.disguised = on; for (const m of dis) m.visible = on && kind === 'doctor'; for (const m of dis2) m.visible = on && kind === 'principal'; for (const m of feathers) m.visible = !on;
+    if (gloveOff) for (const m of v.gloveL) m.visible = false;
+    ringG.visible = !(on && kind === 'principal' && !gloveOff);
+  };
   v.disguiseMeshes = dis;
   return v;
 }
 
 // ---------- the Mothball Troupe ----------
+// Headmistress Vane: counts everything, never blinks.
+export function makeVane() {
+  const c = { hipY: .98, thigh: .5, shin: .46, hipW: .07, shW: .175, shY: .52, neckY: .62, upper: .31, fore: .29, R: .15, headY: .2, eyeH: 1.78, s: 1, stride: 1.1, walk: 2.2, swing: .12, lid: -1.15, blob: 1.2 };
+  const SKIN = 0xe4d2c2, PLUM = 0x4a2a44, PLUM_D = 0x2a1626, GREY = 0x8a8c92, LACE = 0xe8e2d2;
+  const p = new Puppet(c, (P, c, pup) => {
+    const R = c.R, cy = c.headY, h = P.head, sk = { kind: 'skin', jitter: .03 }, sh = { kind: 'shiny', jitter: .05 };
+    h.cyl(.2 * R, .24 * R, .7 * R, SKIN, 0, -.02, 0, 0, 0, sk);
+    h.sph(R, SKIN, 0, cy, 0, .86, 1.18, .92, sk); h.sph(.5 * R, SKIN, 0, cy - .9 * R, .2 * R, .8, .9, .8, sk);
+    h.add(new THREE.ConeGeometry(.12 * R, .5 * R, 6), SKIN, mat4(0, cy - .12 * R, 1.0 * R, H + .5), sk);
+    for (const sg of [1, -1]) h.sph(.2 * R, SKIN, sg * .84 * R, cy, -.05 * R, .4, 1.1, .8, sk);
+    pup.addEyes(P, c, { iris: 0x7f96a8, r: .24, x: .36, y: .14, z: .68, lidColor: SKIN, liner: 0x2a2228, brow: GREY, browY: .42, browLen: .26 });
+    pup.addMouth(c, { y: -.56, z: .8, w: .12, color: 0x7a3a3a });
+    h.add(new THREE.SphereGeometry(1.06 * R, 18, 10, 0, PI * 2, 0, 1.45), GREY, mat4(0, cy + .04 * R, -.02 * R, -.35, 0, 0, .9, 1.2, .96), { bottom: 0x5a5c62, jitter: .12 });
+    h.sph(.42 * R, GREY, 0, cy + 1.32 * R, -.35 * R, 1, 1, 1, { jitter: .12 }); h.cyl(.01, .01, .6 * R, 0x2a1626, 0, cy + 1.35 * R, -.35 * R, 0, 1.2);   // a bun, skewered
+    for (const sg of [1, -1]) h.tor(.26 * R, .022 * R, 0xb8bcc0, sg * .36 * R, cy + .13 * R, .88 * R, 0, sg * .2, PI, sh, PI);                  // half-moon spectacles
+    const t = P.torso;
+    t.lathe([[.3, -.97], [.27, -.9], [.2, -.5], [.13, -.05], [.12, .1], [.165, .4], [.17, .5], [.1, .58], [.062, .64]], PLUM, 0, 0, 0, .75, { bottom: PLUM_D });
+    t.tor(.068, .028, LACE, 0, .62, 0, H, 0, 0); t.tor(.066, .02, LACE, 0, .66, 0, H, 0, 0);
+    for (let i = 0; i < 6; i++) t.sph(.012, 0x1a0e18, 0, .5 - i * .07, .13 - i * .007, 1, 1, .6);
+    t.tor(.15, .012, 0x1a0e18, 0, .0, 0, H, 0, 0, undefined, PI * 2, 1, .78, 1);
+    for (let i = 0; i < 5; i++) t.sph(.018, [0xb02222, 0xd8a020, 0x2f6a4a, 0x2244aa, 0xe8e2d2][i], .09 + i * .008, -.04 - i * .034, .1, 1, 1, 1, sh);   // counting beads on her belt
+    for (const s of ['L', 'R']) {
+      P['arm' + s].cap(.045, c.upper, PLUM); P['arm' + s].sph(.062, PLUM, 0, -.02, 0, 1, .9, 1); P['fore' + s].cap(.038, c.fore - .05, PLUM, 0, 0, 0, 0, 0, { bottom: PLUM_D });
+      P['fore' + s].cyl(.045, .042, .03, LACE, 0, -.25, 0); hand(P['fore' + s], SKIN, -.3, 1.15);
+      P['leg' + s].cap(.05, c.thigh, PLUM_D); P['shin' + s].cap(.04, c.shin - .1, 0x1a1016); P['shin' + s].cap(.04, .16, 0x0e0a0e, 0, -.44, -.03, -H, 0);
+    }
+  });
+  p.blinkT = 1e9;                                                         // never. Not once.
+  return p;
+}
+
+// A crow. They turn up wherever the Baron does.
+export function makeCrow() {
+  const g = new THREE.Group(), p = new Part(), B = 0x0c0c12, o = { kind: 'gloss', jitter: .2 };
+  p.sph(.1, B, 0, .13, 0, .8, .85, 1.5, o); p.sph(.065, B, 0, .24, .1, 1, 1, 1.1, o);
+  p.add(new THREE.ConeGeometry(.025, .1, 5), 0x2a2a30, mat4(0, .235, .2, H), o); p.add(new THREE.ConeGeometry(.06, .22, 4), B, mat4(0, .1, -.2, -H - .3, 0, 0, 1, 1, .3), o);
+  for (const sg of [1, -1]) { p.sph(.012, 0xe8c840, sg * .04, .26, .14, 1, 1, 1, { kind: 'shiny' }); p.cyl(.006, .006, .08, 0x2a2a30, sg * .03, .03, 0); }
+  p.build(g, false);
+  g.userData.wings = [1, -1].map(sg => { const w = new THREE.Group(), wp = new Part(); wp.sph(.11, B, sg * .09, 0, -.02, 1, .12, .7, o); wp.build(w, false); w.position.set(sg * .05, .16, 0); g.add(w); w.userData.sg = sg; return w; });
+  return g;
+}
+
 export function makeMarionette(jacket = 0xa02a26) {
   const c = { hipY: .5, thigh: .24, shin: .22, hipW: .07, shW: .15, shY: .3, neckY: .37, upper: .17, fore: .16, R: .13, headY: .14, eyeH: 1.0, s: 1,
     stride: .7, walk: 2, swing: .9, waddle: .2, armOut: .3, lid: -.9, stepped: 1 / 9, blob: .8 };
@@ -464,6 +565,13 @@ export function junkMesh(kind) {
     broom: () => { p.cyl(.02, .02, .9, 0xb88a50, 0, 0, 0, 0, .5); },
     bedpan: () => { p.sph(.14, 0xe8e8e0, 0, 0, 0, 1, .4, 1.25, sh); p.cyl(.03, .04, .14, 0xe8e8e0, 0, 0, .2, H, 0, sh); },
     mouse: () => { p.sph(.07, 0x8a8a92, 0, 0, 0, .8, .75, 1.3); p.sph(.03, 0xe8a0a8, .04, .05, .05, 1, 1, .3); p.sph(.03, 0xe8a0a8, -.04, .05, .05, 1, 1, .3); p.cyl(.006, .006, .12, 0xe8a0a8, 0, 0, -.14, H); p.tor(.03, .008, 0xc09a45, 0, .07, -.02, 0, H, 0, sh); },
+    rope: () => { p.tor(.11, .03, 0xc8b078, 0, 0, 0, H, 0, 0); p.tor(.085, .03, 0xb89a60, 0, .05, 0, H, 0, 0); p.tor(.06, .03, 0xc8b078, 0, .1, 0, H, 0, 0); },
+    fork: () => { p.cyl(.012, .016, .2, 0xc8ccd0, 0, -.06, 0, 0, 0, sh); for (let i = 0; i < 3; i++) p.cyl(.006, .006, .12, 0xc8ccd0, (i - 1) * .022, .1, .03, .7, 0, sh); p.box(.07, .02, .01, 0xc8ccd0, 0, .04, 0, 0, 0, 0, sh); },
+    ruler: () => { p.box(.05, .5, .008, 0xd8b060, 0, 0, 0, 0, 0, .4); for (let i = 0; i < 9; i++) p.box(.02, .004, .01, 0x2a1a10, .05 - i * .021, .19 - i * .048, 0, 0, 0, .4); },
+    bands: () => { for (const [x, y, c] of [[0, 0, 0xb02222], [.05, .04, 0x2f6a4a], [-.04, .06, 0xd8a020]]) p.tor(.07, .008, c, x, y, 0, .3, x * 5, 0); },
+    curtain: () => { p.box(.3, .22, .12, 0x7a1f2a, 0, 0, 0); p.box(.31, .03, .13, 0xc8a23c, 0, -.08, 0); p.sph(.07, 0x8a2530, .1, .1, 0, 1.6, .5, .8); },
+    mirror: () => { for (const [x, y, r] of [[0, 0, .5], [.09, .05, -.4], [-.07, .08, 1.2]]) p.add(new THREE.ConeGeometry(.07, .16, 3), 0xdfe8f0, mat4(x, y, 0, 0, 0, r, 1, 1, .08), sh); },
+    feather: () => { p.cyl(.004, .004, .3, 0x3a3a44, 0, 0, 0, 0, .3); p.sph(.05, 0x0c0c14, .02, .05, 0, .8, 2.2, .1, { kind: 'gloss' }); },
     key: () => { p.tor(.05, .014, 0xc09a45, 0, .08, 0, 0, 0, 0, sh); p.cyl(.012, .012, .2, 0xc09a45, 0, -.04, 0, 0, 0, sh); p.box(.05, .02, .012, 0xc09a45, .03, -.12, 0, 0, 0, 0, sh); p.box(.04, .02, .012, 0xc09a45, .025, -.08, 0, 0, 0, 0, sh); },
   };
   make[kind]?.(); p.build(g, false);

@@ -1,5 +1,6 @@
 // ui.js — everything that is HTML: dialogue, HUD, buttons, the notebook, the inventing bench and the puzzles.
 import { WORDS, WORD_ORDER, CLUES, GADGETS, JUNK, JUNK_ICON, NAMES, T, shift } from './story.js';
+import { WORDS2 } from './story2.js';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -7,8 +8,8 @@ const tap = (el, fn) => el.addEventListener('click', e => { e.stopPropagation();
 
 export class UI {
   constructor(audio) {
-    this.audio = audio; this.faces = {}; this.thumbs = {}; this.handlers = {}; this.talking = false; this.panelOpen = false; this.bubbles = [];
-    for (const [id, name] of [['btnAction', 'action'], ['btnLouis', 'louis'], ['btnPresley', 'presley'], ['btnInvent', 'invent'], ['btnSqueak', 'squeak'], ['btnHeart', 'heart'], ['btnBook', 'book'], ['btnMute', 'mute']])
+    this.audio = audio; this.faces = {}; this.thumbs = {}; this.handlers = {}; this.talking = false; this.panelOpen = false; this.bubbles = []; this.chapter = 1;
+    for (const [id, name] of [['btnAction', 'action'], ['btnLouis', 'louis'], ['btnPresley', 'presley'], ['btnInvent', 'invent'], ['btnSqueak', 'squeak'], ['btnVanish', 'vanish'], ['btnHeart', 'heart'], ['btnBook', 'book'], ['btnMute', 'mute']])
       tap($(id), () => { this.audio.tap(); this.handlers[name]?.(); });
     tap($('toast'), () => $('toast').classList.remove('on'));
     // read-aloud narration with the iPad's built-in voices; choice remembered on the device
@@ -16,17 +17,19 @@ export class UI {
     const vb = $('btnVoice'), label = () => { vb.innerHTML = this.voiceOn ? 'Voice<br>on' : 'Voice<br>off'; };
     label();
     tap(vb, () => { this.audio.tap(); this.voiceOn = !this.voiceOn; try { localStorage.setItem('tt-voice', this.voiceOn ? '1' : '0'); } catch { /* private browsing */ } label(); if (!this.voiceOn) speechSynthesis?.cancel(); });
-    this.btn = { action: $('btnAction'), louis: $('btnLouis'), presley: $('btnPresley'), invent: $('btnInvent'), squeak: $('btnSqueak'), heart: $('btnHeart'), book: $('btnBook'), mute: $('btnMute') };
+    this.btn = { action: $('btnAction'), louis: $('btnLouis'), presley: $('btnPresley'), invent: $('btnInvent'), squeak: $('btnSqueak'), vanish: $('btnVanish'), heart: $('btnHeart'), book: $('btnBook'), mute: $('btnMute') };
   }
   on(name, fn) { this.handlers[name] = fn; }
 
   // ----- title / fades / film bars -----
   setLoad(k) { $('loadfill').style.width = (k * 100 | 0) + '%'; }
-  title(hasSave) {
-    $('loadbar').hidden = true; $('titleBtns').hidden = false; $('btnContinue').hidden = !hasSave;
-    $('btnNew').textContent = hasSave ? 'Start again' : 'Begin, if you must'; $('loadmsg').textContent = hasSave ? 'Your place has been kept. Unfortunately.' : 'Best played with the sound on.';
+  // info: { hasSave (Chapter 1), unlocked (Chapter 2 can be chosen), ch2Save }
+  title({ hasSave, unlocked, ch2Save }) {
+    $('loadbar').hidden = true; $('titleBtns').hidden = false; $('btnContinue').hidden = !hasSave; $('btnCh2').hidden = !unlocked; $('btnCh2New').hidden = !ch2Save;
+    $('btnNew').textContent = unlocked ? 'Start Chapter One again' : hasSave ? 'Start again' : 'Begin, if you must'; $('loadmsg').textContent = hasSave || ch2Save ? 'Your place has been kept. Unfortunately.' : 'Best played with the sound on.';
+    if (unlocked) { $('btnCh2').textContent = ch2Save ? 'Chapter Two: carry on' : 'Chapter Two: Grimstone Grammar'; $('btnContinue').textContent = 'Chapter One: St. Shiver\u2019s'; }
     // iOS only lets sound start inside a tap, so the audio begins right here in the handler
-    return new Promise(res => { tap($('btnNew'), () => { this.audio.start(); this.speak(''); res('new'); }); tap($('btnContinue'), () => { this.audio.start(); this.speak(''); res('continue'); }); });
+    return new Promise(res => { for (const [id, mode] of [['btnNew', 'new'], ['btnContinue', 'continue'], ['btnCh2', 'ch2'], ['btnCh2New', 'ch2new']]) tap($(id), () => { this.audio.start(); this.speak(''); res(mode); }); });
   }
   hideTitle() { $('title').style.display = 'none'; }
   fade(dark, ms = 450) { const f = $('fade'); f.style.transitionDuration = ms + 'ms'; f.style.opacity = dark ? 1 : 0; return wait(ms + 30); }
@@ -83,7 +86,7 @@ export class UI {
     const v = find(x => /daniel|uk english male/i.test(x.name)) || find(x => x.lang === 'en-GB') || find(x => x.lang?.startsWith('en'));
     if (v) u.voice = v; u.lang = v?.lang || 'en-GB';
     // [pitch, rate] per speaker: gloomy narrator, kids higher, villain low  ponytail: tuned by ear on the Mac only
-    const P = { N: [.6, .8], M: [1.15, 1], L: [1.3, 1.05], P: [1.8, 1.1], H: [.7, .9], V: [.5, .85] }[who] || [.6, .8];
+    const P = { N: [.6, .8], M: [1.15, 1], L: [1.3, 1.05], P: [1.8, 1.1], H: [.7, .9], V: [.5, .85], R: [.75, .95], W: [.95, .9] }[who] || [.6, .8];
     u.pitch = P[0]; u.rate = P[1]; u.volume = text ? 1 : 0;
     s.speak(u);
   }                                     // keyboard / automated play
@@ -104,9 +107,9 @@ export class UI {
     const render = tab => {
       const tabs = [['words', 'Word Book'], ['clues', 'Clues'], ['gadgets', 'Inventions']].map(([k, n]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
       let body = '';
-      if (tab === 'words') body = WORD_ORDER.map(w => S.words.includes(w) ? `<div class="entry"><span class="k">${w}</span> &mdash; ${WORDS[w]}</div>` : `<div class="entry locked">? ? ? &mdash; a word Louis hasn\u2019t explained yet</div>`).join('');
+      if (tab === 'words') body = WORD_ORDER.filter(w => this.chapter > 1 || !(w in WORDS2)).map(w => S.words.includes(w) ? `<div class="entry"><span class="k">${w}</span> &mdash; ${WORDS[w]}</div>` : `<div class="entry locked">? ? ? &mdash; a word Louis hasn\u2019t explained yet</div>`).join('');
       if (tab === 'clues') body = S.clues.length ? S.clues.map(c => `<div class="entry"><span class="k">${CLUES[c][0]}</span><br>${CLUES[c][1]}</div>`).join('') : '<p><i>No clues yet. Read things. Louis likes reading things.</i></p>';
-      if (tab === 'gadgets') body = Object.entries(GADGETS).map(([k, g]) => S.gadgets.includes(k) ? `<div class="entry"><span class="k">${g.name}</span> &mdash; ${g.does}</div>` : `<div class="entry locked">? ? ? &mdash; not invented yet</div>`).join('');
+      if (tab === 'gadgets') body = Object.entries(GADGETS).filter(([, g]) => (g.ch || 1) <= this.chapter).map(([k, g]) => S.gadgets.includes(k) ? `<div class="entry"><span class="k">${g.name}</span> &mdash; ${g.does}</div>` : `<div class="entry locked">? ? ? &mdash; not invented yet</div>`).join('');
       const box = this.open(`<h3>The Weissman Notebook</h3><div class="tabs">${tabs}</div>${body}`); this.closable(box);
       box.querySelectorAll('.tab').forEach(t => tap(t, () => { this.audio.page(); render(t.dataset.t); }));
     };
@@ -119,7 +122,7 @@ export class UI {
   }
   invent(S) {
     return new Promise(res => {
-      const rows = Object.entries(GADGETS).map(([k, g]) => {
+      const rows = Object.entries(GADGETS).filter(([, g]) => (g.ch || 1) === this.chapter).map(([k, g]) => {
         const made = S.gadgets.includes(k), ready = !made && g.parts.every(p => S.junk.includes(p));
         const known = made || g.parts.some(p => S.junk.includes(p));
         return `<div class="recipe ${ready ? 'ready' : ''} ${made ? 'made' : ''}" data-g="${k}"><div class="nm">${known ? g.name : '? ? ?'}<small>${made ? 'Built! ' + g.does : known ? g.does : 'Malina hasn\u2019t thought of this yet.'}</small></div>
@@ -135,15 +138,34 @@ export class UI {
   }
   choice(prompt, options, who) {
     return new Promise(res => {
+      this.speak(prompt, 'N');
       const box = this.open(`<h3>${who || 'Louis asks\u2026'}</h3><p>${prompt}</p><div class="choices">${options.map((o, i) => `<button class="pbtn" data-i="${i}">${o}</button>`).join('')}</div>`);
       box.querySelectorAll('[data-i]').forEach(b => tap(b, () => { this.close(); res(+b.dataset.i); }));
     });
   }
-  cipher(plain, key) {
+  // A row of buttons to press in the right order (piano keys, bell ropes). Resolves true when solved, null if closed.
+  keypad({ title, text, keys, code, gags = [], onKey }) {
+    return new Promise(res => {
+      let seq = [], busy = false, gag = 0;
+      this.speak(text, 'N');
+      const box = this.open(`<h3>${title}</h3><p>${text}</p><div class="lamps">${code.map((_, i) => `<div class="lampd" data-l="${i}"></div>`).join('')}</div>
+        <div class="choices" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">${keys.map(k => `<button class="pbtn" data-k="${k}" style="min-width:64px;font-size:26px">${k}</button>`).join('')}</div><div class="lmsg" id="lmsg"></div>`);
+      this.closable(box, res);
+      const lamps = () => box.querySelectorAll('.lampd').forEach((l, i) => { l.textContent = seq[i] ?? ''; });
+      box.querySelectorAll('[data-k]').forEach(b => tap(b, async () => {
+        if (busy) return; seq.push(b.dataset.k); lamps(); onKey?.(b.dataset.k, keys.indexOf(b.dataset.k)); if (!onKey) this.audio.clunk();
+        if (seq.length < code.length) return;
+        busy = true; await wait(450);
+        if (seq.join() === code.join()) { this.audio.right(); await wait(500); this.close(); res(true); return; }
+        this.audio.wrong(); box.classList.add('shake'); const g = gags[gag++ % gags.length] || ''; box.querySelector('#lmsg').innerHTML = g; this.speak(g, 'N'); await wait(700); box.classList.remove('shake'); seq = []; lamps(); busy = false;
+      }));
+    });
+  }
+  cipher(plain, key, title = 'Patient File W-7') {
     return new Promise(res => {
       let n = 0, done = false;
       const coded = plain.map(l => shift(l, key));
-      const box = this.open(`<h3>Patient File W-7</h3><p>Turn the wheel until the top word is a word you know.</p>
+      const box = this.open(`<h3>${title}</h3><p>Turn the wheel until the top word is a word you know.</p>
         <div class="cipher" id="cw"></div><div class="wheel"><button class="pbtn" id="cL">\u25C0</button><div class="dial" id="cd">0</div><button class="pbtn" id="cR">\u25B6</button></div>
         <div id="crest"></div>`);
       const draw = () => {
@@ -188,11 +210,14 @@ export class UI {
     const root = $('spots'); root.innerHTML = ''; root.style.display = ids ? 'block' : 'none'; this.spotEls = {};
     for (const id of ids || []) { const e = document.createElement('div'); e.className = 'spot'; root.append(e); this.spotEls[id] = e; tap(e, () => onPick(id)); }
   }
-  complete(S, mins) {
-    const c = T.complete; $('cTitle').textContent = c.title; $('cSub').textContent = c.sub; $('cSign').textContent = c.sign;
-    $('cStats').innerHTML = `<div><b>${S.words.length}/${WORD_ORDER.length}</b>big words</div><div><b>${S.gadgets.length}/3</b>inventions</div><div><b>${S.clues.length}</b>clues</div><div><b>${mins}</b>minutes of gloom</div>`;
-    $('cClue').innerHTML = `New in the notebook &mdash; ${CLUES.mystery[1]}`;
-    $('complete').style.display = 'flex';
-    return new Promise(res => { tap($('btnAgain'), () => res('again')); tap($('btnCBook'), () => this.book(S, 'clues')); });
+  // o (Chapter 2 onwards): { c: title/sub/sign, clue, extra: html for one more statistic, next: show "On to Chapter Two" }
+  complete(S, mins, o = {}) {
+    const c = o.c || T.complete, two = this.chapter > 1, mine = w => two === (w in WORDS2), words = WORD_ORDER.filter(mine);
+    $('cTitle').textContent = c.title; $('cSub').textContent = c.sub; $('cSign').textContent = c.sign;
+    $('cStats').innerHTML = `<div><b>${S.words.filter(mine).length}/${words.length}</b>big words</div><div><b>${S.gadgets.length}/3</b>inventions</div><div><b>${S.clues.length}</b>clues</div>${o.extra || ''}<div><b>${mins}</b>minutes of gloom</div>`;
+    $('cClue').innerHTML = `New in the notebook &mdash; ${CLUES[o.clue || 'mystery'][1]}`;
+    $('btnNext').hidden = !o.next; $('complete').style.display = 'flex';
+    return new Promise(res => { tap($('btnAgain'), () => res('again')); tap($('btnNext'), () => { this.audio.start(); res('next'); }); tap($('btnCBook'), () => this.book(S, 'clues')); });
   }
+  hideComplete() { $('complete').style.display = 'none'; }
 }

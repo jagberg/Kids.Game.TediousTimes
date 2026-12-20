@@ -10,11 +10,11 @@ const PI = Math.PI, H = PI / 2;
 const std = o => new THREE.MeshStandardMaterial(o);
 const VOID = new THREE.MeshBasicMaterial({ color: 0x020303, fog: false });
 
-function newArea(id, name, o) {
+export function newArea(id, name, o) {
   return { id, name, group: new THREE.Group(), solids: [], lights: [], spot: null, moon: [], billboards: [], updaters: [], refs: {}, spawns: {},
     hemi: [0x8a9a8c, 0x1a1a18, 1.25], fog: [0x1a201b, .035], music: 'waltz', storm: false, ...o };
 }
-function finish(a, shell, props) {
+export function finish(a, shell, props) {
   shell.build(a.group, { cast: false }); props.build(a.group);
   a.group.visible = false; a.group.updateMatrixWorld(true);
   return a;
@@ -22,7 +22,7 @@ function finish(a, shell, props) {
 
 // A real doorway: a hole in the wall (made by wall()), one or two hinged leaves, and blackness behind.
 // axis/at/inward as for wall(). c = centre along the wall. Leaves swing away from the room.
-function doorway(a, axis, at, c, inward, { w = 1.1, h = 2.3, double = false, t = .3, leaf = {}, label, labelOpts, backing = true } = {}) {
+export function doorway(a, axis, at, c, inward, { w = 1.1, h = 2.3, double = false, t = .3, leaf = {}, label, labelOpts, backing = true } = {}) {
   const lw = double ? w / 2 : w, mid = at - inward * t / 2, leaves = [];
   const mk = (hingeAlong, base, dir) => {
     const g = doorLeaf(lw - .01, h - .02, leaf);

@@ -14,7 +14,7 @@ import { CameraRig } from './camera.js';
 import { Game } from './game.js';
 
 const Q = new URLSearchParams(location.search);
-if (Q.has('reset')) { try { localStorage.removeItem('tt-save-v1'); localStorage.removeItem('tt-mind'); } catch { /* nothing to clear */ } }
+if (Q.has('reset')) { try { for (const k of ['tt-save-v1', 'tt-save-ch2', 'tt-ch2', 'tt-mind']) localStorage.removeItem(k); } catch { /* nothing to clear */ } }
 const showError = msg => { const m = document.getElementById('loadmsg'); if (m && document.getElementById('title').style.display !== 'none') m.textContent = 'Something went wrong: ' + msg; };
 addEventListener('error', e => showError(e.message)); addEventListener('unhandledrejection', e => showError(e.reason?.message || e.reason));
 
@@ -80,7 +80,7 @@ function resize() {
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
 
-// ---------- debugging / testing shortcuts: ?stage=ward|records|lift|floor13|theatre|chase  ?auto  ?reset ----------
+// ---------- debugging / testing shortcuts: ?stage=ward|records|lift|floor13|theatre|chase  ?chapter=2  ?auto  ?reset ----------
 function stageState(name) {
   const S = { v: 1, area: 'corridor', spawn: 'start', flags: {}, words: [], clues: [], junk: [], gadgets: [], heart: 0, t: 0, done: false };
   const steps = [
@@ -121,8 +121,9 @@ function stageState(name) {
   };
   requestAnimationFrame(frame);
 
-  if (!staged) { game.preview(); ui.fade(false, 1400); }
-  const mode = staged ? 'continue' : await ui.title(game.hasSave());
-  if (staged) audio.start();
+  const ch2 = !staged && Q.get('chapter') === '2';
+  if (!staged && !ch2) { game.preview(); ui.fade(false, 1400); }
+  const mode = staged ? 'continue' : ch2 ? 'ch2' : await ui.title(game.titleInfo());
+  if (staged || ch2) audio.start();
   await game.start(mode);
 })();

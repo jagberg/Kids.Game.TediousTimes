@@ -3,30 +3,45 @@
 import * as THREE from 'three';
 import { buildCorridor, buildWard, buildRecords, buildFloor13, buildLift } from './areas.js';
 import { makeMalina, makeLouis, makePresley, makeVillain, junkMesh } from './characters.js';
-import { T, WORDS, GADGETS } from './story.js';
+import { T, WORDS, GADGETS, JUNK } from './story.js';
 import { damp, clamp, additive, TEX, glowMat, dustTime } from './gfx.js';
-import * as chapter from './chapter1.js';
+import * as ch1 from './chapter1.js';
+import * as ch2 from './chapter2.js';
+import { BUILD2, CEIL2 } from './areas2.js';
+import { makeVane } from './characters.js';
 
-const SAVE_KEY = 'tt-save-v1', MIND_KEY = 'tt-mind';
+// Each chapter keeps its own save, so starting Chapter Two never touches the Chapter One save (same format as ever).
+const SAVE_KEYS = { 1: 'tt-save-v1', 2: 'tt-save-ch2' }, MIND_KEY = 'tt-mind', CHAPTERS = { 1: ch1, 2: ch2 };
 const fresh = () => ({ v: 1, area: 'corridor', spawn: 'start', flags: {}, words: [], clues: [], junk: [], gadgets: [], heart: 0, t: 0, done: false });
 const BUILD = { corridor: () => buildCorridor(), ward: () => buildWard(), records: G => buildRecords(G.lift), floor13: G => buildFloor13(G.lift) };
 const CEIL = { corridor: () => 3.8, ward: () => 4.4, records: z => z < 1.3 ? 2.7 : z < 5 ? 3.0 : 3.6, floor13: z => z < 1.3 ? 2.7 : z < 9.4 ? 3.4 : z < 23.2 ? 4.2 : z < 24.6 ? 2.6 : 6 };
+for (const k of Object.keys(BUILD2)) { BUILD[k] = BUILD2[k]; CEIL[k] = () => CEIL2[k]; }
 const today = () => new Date().toDateString();
+const stored = n => { try { return JSON.parse(localStorage.getItem(SAVE_KEYS[n])); } catch { return null; } };
 
 export class Game {
   constructor(ctx) {
     Object.assign(this, ctx);                    // scene, camera, cam, rig, ui, audio, input, grade, renderer, thumb
     this.areas = {}; this.area = null; this.lock = 0; this.acts = []; this.reads = []; this.trigs = []; this.pickups = []; this.tickers = [];
     this.trail = []; this.mind = 0; this.timeScale = 1; this.t = 0; this.quipped = new Set(); this.afterMind = []; this.speed = 3.5; this.playing = false;
-    this.fast = false; this.chase = null; this.tmp = new THREE.Vector3(); this.npcs = [];
+    this.fast = false; this.chase = null; this.tmp = new THREE.Vector3(); this.npcs = []; this.chapN = 1; this.chap = ch1;
   }
   // ---------- saving ----------
   load() {
-    try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.v === 1 && BUILD[s.area]) return { ...fresh(), ...s }; } catch { /* corrupt or blocked storage: start afresh */ }
-    return fresh();
+    const s = stored(this.chapN); if (s && s.v === 1 && BUILD[s.area]) return { ...this.fresh(), ...s };      // corrupt or blocked storage: start afresh
+    return this.fresh();
   }
-  save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.S)); } catch { /* private browsing: play on without saving */ } }
+  fresh() { return this.chapN === 2 ? ch2.fresh(stored(1)) : fresh(); }
+  save() { try { localStorage.setItem(SAVE_KEYS[this.chapN], JSON.stringify(this.S)); } catch { /* private browsing: play on without saving */ } }
   hasSave() { const s = this.load(); return s.done || s.area !== 'corridor' || Object.keys(s.flags).length > 1; }
+  titleInfo() { let u = false; try { u = localStorage.getItem('tt-ch2') === '1'; } catch { /* private browsing */ } const two = stored(2); return { hasSave: this.hasSave(), unlocked: u || !!stored(1)?.done || !!two, ch2Save: !!two }; }
+  setChapter(n) { this.chapN = n; this.chap = CHAPTERS[n]; this.ui.chapter = n; this.S = this.load(); if (n > 1) try { localStorage.setItem('tt-ch2', '1'); } catch { /* private browsing */ } }
+  // from the Chapter One "complete" screen, straight on into Chapter Two
+  async nextChapter() {
+    await this.ui.fade(true, 600); this.ui.hideComplete(); this.lock = 0;
+    this.setChapter(2); this.save(); this.setArea(this.S.area, this.S.spawn); this.refreshHud(); this.ui.hud(true);
+    await this.ui.fade(false, 900);
+  }
   mindUsed() { try { return localStorage.getItem(MIND_KEY) === today(); } catch { return this._mindUsed === today(); } }
 
   init() {
@@ -41,8 +56,11 @@ export class Game {
     this.villain = mk(makeVillain, 'sly', 'H');
     this.villain.setDisguise(false); this.villain.setFace('rage'); this.villain.update(.5, 0);
     { const p = this.villain, R = p.c.R, hy = p.c.hipY + p.c.neckY + p.c.headY; this.ui.faces.V = this.thumb(p.root, [R * 1.6, hy + R * .2, R * 9.5], [0, hy + R * .15, 0], 30, 0x241c2e); }
+    this.villain.setDisguise(true, 'principal'); this.villain.setFace('sly'); this.villain.update(.5, 0);
+    { const p = this.villain, R = p.c.R, hy = p.c.hipY + p.c.neckY + p.c.headY; this.ui.faces.R = this.thumb(p.root, [R * 1.6, hy + R * .5, R * 10.5], [0, hy + R * .4, 0], 30, 0x1c2a22); }
     this.villain.setDisguise(true); this.villain.setFace('sly');
-    for (const k of ['spring', 'glove', 'tape', 'bulb', 'battery', 'broom', 'bedpan', 'mouse']) {
+    this.vane = mk(makeVane, 'calm', 'W'); this.vane.root.visible = true;
+    for (const k of Object.keys(JUNK)) {
       const m = junkMesh(k); m.userData.halo.visible = false; this.ui.thumbs[k] = this.thumb(m, [.25, .3, .75], [0, 0, 0], 30, 0xe2d8b8);
     }
     this.party = [this.malina, this.louis, this.presley];
@@ -63,7 +81,7 @@ export class Game {
     this.input.onKey = code => {
       if (u.talking) { if (code === 'Space' || code === 'Enter' || code === 'KeyE') u.advance(); return; }
       if (u.panelOpen) { if (code === 'Escape') u.close(); return; }
-      ({ KeyE: () => this.doAction(), Space: () => this.doAction(), KeyQ: () => this.doLouis(), KeyR: () => this.doMind(), KeyI: () => this.doInvent(), KeyB: () => u.book(this.S), KeyF: () => this.ui.handlers.squeak?.(), KeyH: () => this.ui.handlers.heart?.() })[code]?.();
+      ({ KeyE: () => this.doAction(), Space: () => this.doAction(), KeyQ: () => this.doLouis(), KeyR: () => this.doMind(), KeyI: () => this.doInvent(), KeyB: () => u.book(this.S), KeyF: () => this.ui.handlers.squeak?.(), KeyH: () => this.ui.handlers.heart?.(), KeyV: () => this.ui.handlers.vanish?.() })[code]?.();
     };
   }
 
@@ -89,9 +107,10 @@ export class Game {
   // ---------- start ----------
   async start(mode) {
     if (this.previewing) { await this.ui.fade(true, 450); this.previewing = false; this.lock = 0; }
-    if (mode === 'new') { this.S = fresh(); this.save(); }
+    if (mode.startsWith('ch2')) this.setChapter(2);
+    if (mode === 'new' || mode === 'ch2new') { this.S = this.fresh(); this.save(); }
     this.ui.hideTitle(); this.playing = true;
-    if (this.S.done) { this.setArea('floor13', 'lift'); return chapter.showComplete(this); }
+    if (this.S.done) { this.setArea(...(this.chapN === 2 ? ['assembly', 'finale'] : ['floor13', 'lift'])); return this.chap.showComplete(this); }
     this.setArea(this.S.area, this.S.spawn);
     this.refreshHud(); this.ui.hud(true);
     await this.ui.fade(false, 900);
@@ -99,10 +118,11 @@ export class Game {
   refreshHud() {
     const S = this.S, u = this.ui;
     u.setHeart(S.heart / 5);
-    const ready = Object.entries(GADGETS).some(([k, g]) => !S.gadgets.includes(k) && g.parts.every(p => S.junk.includes(p)));
+    const ready = Object.entries(GADGETS).some(([k, g]) => (g.ch || 1) === this.chapN && !S.gadgets.includes(k) && g.parts.every(p => S.junk.includes(p)));
     u.btn.invent.classList.toggle('glow', ready);
     const used = this.mindUsed(); u.btn.presley.innerHTML = used ? 'Presley<small>is sleepy</small>' : 'Presley<small>read minds</small>'; u.btn.presley.classList.toggle('on', this.mind > 0);
     this.torch.visible = S.gadgets.includes('torch');
+    this.chap.hud?.(this);
   }
   goal(key) { this.ui.setGoal(T.goals[key] || key); }
   wait(ms) { return new Promise(r => setTimeout(r, this.fast ? Math.min(ms, 30) : ms)); }
@@ -125,11 +145,11 @@ export class Game {
     this.scene.fog.color.set(a.fog[0]); this.scene.fog.density = a.fog[1];
     this.rig.setArea(a); this.audio.setMood(a.music); this.ui.setArea(a.name);
     this.audio.bed('rain', a.storm ? 1 : 0); this.audio.bed('whisper', 0); this.audio.bed('hum', 0);
-    this.villain.root.visible = false; this.villain.go = null;
+    this.villain.root.visible = false; this.villain.go = null; this.villain.pos.y = 0; this.villain.lookOverride = undefined; this.villain.setPose(null);
     for (const p of this.party) { p.root.visible = true; p.go = null; p.setPose(null); p.basePose = null; p.stay = false; p.lookOverride = undefined; }
     if (!keepPos) this.place(a.spawns[spawn] || Object.values(a.spawns)[0]);
     this.S.area = id; this.S.spawn = spawn; this.save();
-    chapter.enter(this, id);
+    this.chap.enter(this, id);
     this.refreshHud();
     this.renderer.compile(this.scene, this.camera);
   }
@@ -182,7 +202,7 @@ export class Game {
     await this.say(T.junk[kind]);
     const g = Object.entries(GADGETS).find(([k, gd]) => !this.S.gadgets.includes(k) && gd.parts.includes(kind));
     if (g && g[1].parts.every(p => this.S.junk.includes(p))) { await this.say([T.idea]); this.ui.toast(T.tipInvent, 6000, true); this.goal('invent'); }
-    chapter.onCollect?.(this, kind);
+    this.chap.onCollect?.(this, kind);
   }
   act(o) { this.acts.push(o); return o; }                 // {x, z, r, label, when?, run}
   nearest(list) {
@@ -193,9 +213,9 @@ export class Game {
   async run(fn) { if (this.lock) return; this.lock++; try { await fn(); } finally { this.lock--; } }
   doAction() { if (this.lock || this.ui.panelOpen) return; const a = this.nearest(this.acts); if (a) this.run(a.run); }
   doLouis() {
-    if (this.lock || this.ui.panelOpen) return;
+    if (this.lock || this.ui.panelOpen || this.chap.onLouis?.(this)) return;
     const a = this.nearest(this.reads);
-    this.run(a ? a.run : () => this.say([['L', chapter.hint(this)]]));
+    this.run(a ? a.run : () => this.say([['L', this.chap.hint(this)]]));
   }
   async doInvent() {
     if (this.lock || this.ui.panelOpen) return;
@@ -203,7 +223,7 @@ export class Game {
     const g = await this.ui.invent(this.S);
     if (g) {
       const S = this.S; S.gadgets.push(g); this.save(); this.refreshHud();
-      await this.say(GADGETS[g].built); chapter.onInvent?.(this, g);
+      await this.say(GADGETS[g].built); this.chap.onInvent?.(this, g);
     }
     this.lock--;
   }
@@ -288,6 +308,7 @@ export class Game {
       else if (!moving) this.turnTo(p.root, m.pos.x - p.pos.x, m.pos.z - p.pos.z, dt, 2);
     }
     const V = this.villain; if (V.go) this.stepGo(V, dt);
+    for (const n of this.npcs) if (n.go) this.stepGo(n, dt);
     // animate everybody
     const poi = this.poi || (V.root.visible && V.pos.distanceTo(m.pos) < 13 ? { x: V.pos.x, y: 2, z: V.pos.z } : null);
     for (const p of [...this.party, V, ...this.npcs]) {

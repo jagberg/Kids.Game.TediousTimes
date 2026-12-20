@@ -154,6 +154,35 @@ export class Audio {
       mel(sec, BT, (m, tt, d) => { this.box(m, tt, d, .11); this.note('sawtooth', m - 12, tt, d, .018, 900, { hold: true }); });
       return 3 * BT;
     }
+    if (mood === 'school') {                                  // Grimstone Grammar: the waltz as a stiff school song, with a metronome that never stops
+      const BT = 60 / 96, sec = L % 4 === 2 ? B : A, [bass, chord] = sec[i];
+      this.note('triangle', bass, t, BT * .7, .4, 600);
+      for (const b of [1, 2]) for (const m of chord) this.note('triangle', m, t + b * BT, BT * .3, .05, 1200);
+      for (const b of [0, 1, 2]) this.noise(t + b * BT, .025, { type: 'bandpass', f: b ? 2400 : 3400, q: 8, gain: b ? .05 : .09, out: this.music });   // tick, tock, tock
+      mel(sec, BT, (m, tt, d) => { if (L % 2) this.note('square', m, tt, d * .7, .04, 1500, { hold: true }); else this.organ(m, tt, d * .9, .07); });
+      return 3 * BT;
+    }
+    if (mood === 'sneak') {                                   // the Principal is near: tiptoe bass, the tune in nervous little pecks
+      const BT = 60 / 112, [bass] = A[i];
+      this.note('triangle', bass, t, BT * .25, .5, 500); this.note('triangle', bass + 12, t + 1.5 * BT, BT * .2, .25, 500); this.note('triangle', bass + 7, t + 2 * BT, BT * .2, .3, 500);
+      mel(A, BT, (m, tt, d) => this.note('square', m, tt, Math.min(d, BT * .5) * .4, .05, 1100));
+      if (i % 2) this.noise(t + 2.5 * BT, .05, { type: 'highpass', f: 6000, gain: .04, out: this.music });
+      return 3 * BT;
+    }
+    if (mood === 'caught') {                                  // sent to the office: the answering tune on a pompous bassoon, sliding downhill
+      const BT = 60 / 88, [bass, chord] = B[i];
+      this.note('sawtooth', bass, t, BT * 1.4, .2, 420, { hold: true }); this.note('sawtooth', bass - 1, t + 1.5 * BT, BT * 1.2, .16, 380, { hold: true });
+      for (const m of chord) this.note('square', m, t + BT, BT * .25, .03, 900);
+      mel(B, BT, (m, tt, d) => this.note('sawtooth', m - 12, tt, d * .85, .07, 700, { hold: true, vib: 10 }));
+      return 3 * BT;
+    }
+    if (mood === 'assembly') {                                // assembly: full organ, the waltz standing up straight
+      const BT = 60 / 100, sec = L % 3 === 2 ? B : A, [bass, chord] = sec[i];
+      this.organ(bass, t, BT * 2.8, .13); for (const m of chord) this.organ(m, t + BT, BT * 1.8, .035);
+      this.tone(t, .2, { f: 80, f2: 45, gain: .3, out: this.music });
+      mel(sec, BT, (m, tt, d) => { this.organ(m, tt, d * .95, .08); this.acc(m + 12, tt, d * .9, .02); });
+      return 3 * BT;
+    }
     return .5;                                                // 'silence'
   }
 
@@ -195,8 +224,13 @@ export class Audio {
   sting() { if (!this.ok) return; const t = this.now; for (const m of [38, 45, 50, 53, 56]) this.note('sawtooth', m, t, 1.6, .09, 1400, { out: this.sfx, hold: true }); this.tone(t, .5, { f: 90, f2: 40, gain: .7 }); this.noise(t, .5, { f: 3000, f2: 300, gain: .25 }); }
   slide() { if (!this.ok) return; this.tone(this.now, .45, { f: 900, f2: 160, gain: .14 }); this.noise(this.now + .42, .2, { f: 400, gain: .4 }); }
   womp() { if (!this.ok) return; const t = this.now; [58, 57, 56].forEach((m, i) => this.note('sawtooth', m, t + i * .42, .38, .07, 900, { out: this.sfx, hold: true })); this.note('sawtooth', 55, t + 1.26, 1.2, .07, 900, { out: this.sfx, hold: true, vib: 30 }); }
+  caw(n = 2) { if (!this.ok) return; const t = this.now; for (let i = 0; i < n; i++) { this.note('sawtooth', 62 - i, t + i * .28, .2, .1, 1400, { out: this.sfx, vib: 60, attack: .01 }); this.noise(t + i * .28, .2, { type: 'bandpass', f: 1500, q: 2, gain: .16 }); } }
+  bell(g = .3) { if (!this.ok) return; const t = this.now; for (const [f, a] of [[196, 1], [392, .5], [587, .35], [830, .2]]) this.tone(t, 2.6, { f, gain: g * a }); this.noise(t, .05, { f: 2000, gain: .2 }); }
+  piano(m) { if (!this.ok) return; const t = this.now; this.note('triangle', m, t, 1.2, .3, 3000, { out: this.sfx, attack: .005 }); this.note('sine', m + 12, t, .6, .08, 5000, { out: this.sfx, attack: .005 }); }
+  twang() { if (!this.ok) return; const t = this.now; this.tone(t, .3, { type: 'triangle', f: 320, f2: 90, gain: .3 }); this.noise(t + .02, .08, { type: 'highpass', f: 3000, gain: .1 }); }
+  flap(n = 6) { if (!this.ok) return; const t = this.now; for (let i = 0; i < n; i++) this.noise(t + i * .09 + rnd() * .03, .07, { type: 'bandpass', f: 500 + rnd() * 500, q: 1, gain: .2 }); }
   talk(who) {                                                // little wordless "speaking" blips, one voice per character
-    if (!this.ok || who === 'N') return; const t = this.now, base = { M: 74, L: 69, P: 86, H: 50, V: 45 }[who] || 60, type = who === 'P' ? 'sine' : who === 'H' || who === 'V' ? 'sawtooth' : 'triangle';
+    if (!this.ok || who === 'N') return; const t = this.now, base = { M: 74, L: 69, P: 86, H: 50, V: 45, R: 52, W: 64 }[who] || 60, type = who === 'P' ? 'sine' : who === 'H' || who === 'V' || who === 'R' ? 'sawtooth' : who === 'W' ? 'square' : 'triangle';
     for (let i = 0; i < 5; i++) this.note(type, base + [0, 3, -2, 5, 2][(rnd() * 5) | 0], t + i * .075, .06, who === 'P' ? .08 : .05, who === 'H' || who === 'V' ? 700 : 2500, { out: this.sfx, hold: true, attack: .008 });
   }
   // looping beds: lift hum, whispers, rain. level 0 switches them off.
