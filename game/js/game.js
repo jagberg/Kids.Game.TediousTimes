@@ -7,15 +7,25 @@ import { T, WORDS, GADGETS, JUNK } from './story.js';
 import { damp, clamp, additive, TEX, glowMat, dustTime } from './gfx.js';
 import * as ch1 from './chapter1.js';
 import * as ch2 from './chapter2.js';
+import * as ch3 from './chapter3.js';
+import { BUILD3, CEIL3 } from './areas3.js';
+import * as ch4 from './chapter4.js';
+import { BUILD4, CEIL4 } from './areas4.js';
+import * as ch5 from './chapter5.js';
+import { BUILD5, CEIL5 } from './areas5.js';
 import { BUILD2, CEIL2 } from './areas2.js';
 import { makeVane } from './characters.js';
 
 // Each chapter keeps its own save, so starting Chapter Two never touches the Chapter One save (same format as ever).
-const SAVE_KEYS = { 1: 'tt-save-v1', 2: 'tt-save-ch2' }, MIND_KEY = 'tt-mind', CHAPTERS = { 1: ch1, 2: ch2 };
+import { SAVE_VER, restore } from './save.js';
+const SAVE_KEYS = { 1: 'tt-save-v1', 2: 'tt-save-ch2', 3: 'tt-save-ch3', 4: 'tt-save-ch4', 5: 'tt-save-ch5' }, MIND_KEY = 'tt-mind', CHAPTERS = { 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
 const fresh = () => ({ v: 1, area: 'corridor', spawn: 'start', flags: {}, words: [], clues: [], junk: [], gadgets: [], heart: 0, t: 0, done: false });
 const BUILD = { corridor: () => buildCorridor(), ward: () => buildWard(), records: G => buildRecords(G.lift), floor13: G => buildFloor13(G.lift) };
 const CEIL = { corridor: () => 3.8, ward: () => 4.4, records: z => z < 1.3 ? 2.7 : z < 5 ? 3.0 : 3.6, floor13: z => z < 1.3 ? 2.7 : z < 9.4 ? 3.4 : z < 23.2 ? 4.2 : z < 24.6 ? 2.6 : 6 };
 for (const k of Object.keys(BUILD2)) { BUILD[k] = BUILD2[k]; CEIL[k] = () => CEIL2[k]; }
+for (const k of Object.keys(BUILD3)) { BUILD[k] = BUILD3[k]; CEIL[k] = () => CEIL3[k]; }
+for (const k of Object.keys(BUILD4)) { BUILD[k] = BUILD4[k]; CEIL[k] = () => CEIL4[k]; }
+for (const k of Object.keys(BUILD5)) { BUILD[k] = BUILD5[k]; CEIL[k] = () => CEIL5[k]; }
 const today = () => new Date().toDateString();
 const stored = n => { try { return JSON.parse(localStorage.getItem(SAVE_KEYS[n])); } catch { return null; } };
 
@@ -27,20 +37,30 @@ export class Game {
     this.fast = false; this.chase = null; this.tmp = new THREE.Vector3(); this.npcs = []; this.chapN = 1; this.chap = ch1;
   }
   // ---------- saving ----------
-  load() {
-    const s = stored(this.chapN); if (s && s.v === 1 && BUILD[s.area]) return { ...this.fresh(), ...s };      // corrupt or blocked storage: start afresh
-    return this.fresh();
+  load() {                                     // rules for carrying old saves across updates live in save.js
+    const r = restore(stored(this.chapN), this.fresh(), SAVE_VER[this.chapN], id => !!BUILD[id]);
+    this.restarted = r.restarted; return r.S;
   }
-  fresh() { return this.chapN === 2 ? ch2.fresh(stored(1)) : fresh(); }
+  fresh() { const f = this.chapN === 5 ? ch5.fresh(stored(4)) : this.chapN === 4 ? ch4.fresh(stored(3)) : this.chapN === 3 ? ch3.fresh(stored(2)) : this.chapN === 2 ? ch2.fresh(stored(1)) : fresh(); f.v = SAVE_VER[this.chapN]; return f; }
   save() { try { localStorage.setItem(SAVE_KEYS[this.chapN], JSON.stringify(this.S)); } catch { /* private browsing: play on without saving */ } }
   hasSave() { const s = this.load(); return s.done || s.area !== 'corridor' || Object.keys(s.flags).length > 1; }
-  titleInfo() { let u = false; try { u = localStorage.getItem('tt-ch2') === '1'; } catch { /* private browsing */ } const two = stored(2); return { hasSave: this.hasSave(), unlocked: u || !!stored(1)?.done || !!two, ch2Save: !!two }; }
-  setChapter(n) { this.chapN = n; this.chap = CHAPTERS[n]; this.ui.chapter = n; this.S = this.load(); if (n > 1) try { localStorage.setItem('tt-ch2', '1'); } catch { /* private browsing */ } }
-  // from the Chapter One "complete" screen, straight on into Chapter Two
-  async nextChapter() {
+  flagOn(k) { try { return localStorage.getItem(k) === '1'; } catch { return false; } }
+  titleInfo() { let u = false; try { u = localStorage.getItem('tt-ch2') === '1'; } catch { /* private browsing */ } const two = stored(2); return { hasSave: this.hasSave(), unlocked: u || !!stored(1)?.done || !!two, ch2Save: !!two, ch3: this.flagOn('tt-ch3') || !!stored(3), ch3Save: !!stored(3),
+      // Chapter Four: once Chapter Three is finished (its finished save is cleared when the player leaves the "complete" screen, hence the last test)
+      ch4: this.flagOn('tt-ch4') || !!stored(3)?.done || !!stored(4) || (this.flagOn('tt-ch3') && !stored(3)), ch4Save: !!stored(4),
+      ch5: this.flagOn('tt-ch5') || !!stored(4)?.done || !!stored(5) || (this.flagOn('tt-ch4') && !stored(4)), ch5Save: !!stored(5) }; }
+  setChapter(n) { this.chapN = n; this.chap = CHAPTERS[n]; this.ui.chapter = n; this.S = this.load(); if (n > 1) try { localStorage.setItem('tt-ch2', '1'); if (n > 2) localStorage.setItem('tt-ch3', '1'); if (n > 3) localStorage.setItem('tt-ch4', '1'); if (n > 4) localStorage.setItem('tt-ch5', '1'); } catch { /* private browsing */ } }
+  // from a "complete" screen, straight on into the next chapter
+  async nextChapter(n = 2) {
     await this.ui.fade(true, 600); this.ui.hideComplete(); this.lock = 0;
-    this.setChapter(2); this.save(); this.setArea(this.S.area, this.S.spawn); this.refreshHud(); this.ui.hud(true);
+    this.setChapter(n); this.save(); this.setArea(this.S.area, this.S.spawn); this.refreshHud(); this.ui.hud(true);
     await this.ui.fade(false, 900);
+  }
+  // a dialogue picture for a supporting character (taken once, the first time they appear)
+  faceOf(p, key) {
+    if (this.ui.faces[key]) return; p.update(.5, 0);
+    const R = p.c.R * p.c.s, hy = (p.c.hipY + p.c.neckY + p.c.headY) * p.c.s, vis = p.root.visible; p.root.visible = true;
+    this.ui.faces[key] = this.thumb(p.root, [R * 1.4, hy + R * .2, R * 8.5], [0, hy + R * .05, 0], 30, 0x1c2a22); p.root.visible = vis;
   }
   mindUsed() { try { return localStorage.getItem(MIND_KEY) === today(); } catch { return this._mindUsed === today(); } }
 
@@ -75,13 +95,13 @@ export class Game {
     torch.add(stick, bulb, halo); torch.position.set(0, -.21, .02); torch.rotation.x = -1.2; this.malina.J.foreR.add(torch); torch.visible = false;
     this.S = this.load();
     const u = this.ui;
-    u.on('action', () => this.doAction()); u.on('louis', () => this.doLouis()); u.on('presley', () => this.doMind()); u.on('invent', () => this.doInvent());
+    u.on('action', () => this.doAction()); u.on('louis', () => this.doLouis()); u.on('presley', () => this.doMind()); u.on('invent', () => this.doInvent()); u.on('clue', () => this.doClue());
     u.on('book', () => { if (!this.ui.talking) u.book(this.S); });
     u.on('mute', () => { const m = this.audio.toggleMute(); u.btn.mute.innerHTML = m ? 'Sound<br>off' : 'Sound<br>on'; });
     this.input.onKey = code => {
       if (u.talking) { if (code === 'Space' || code === 'Enter' || code === 'KeyE') u.advance(); return; }
       if (u.panelOpen) { if (code === 'Escape') u.close(); return; }
-      ({ KeyE: () => this.doAction(), Space: () => this.doAction(), KeyQ: () => this.doLouis(), KeyR: () => this.doMind(), KeyI: () => this.doInvent(), KeyB: () => u.book(this.S), KeyF: () => this.ui.handlers.squeak?.(), KeyH: () => this.ui.handlers.heart?.(), KeyV: () => this.ui.handlers.vanish?.() })[code]?.();
+      ({ KeyE: () => this.doAction(), Space: () => this.doAction(), KeyQ: () => this.doLouis(), KeyR: () => this.doMind(), KeyI: () => this.doInvent(), KeyC: () => this.doClue(), KeyB: () => u.book(this.S), KeyF: () => this.ui.handlers.squeak?.(), KeyH: () => this.ui.handlers.heart?.(), KeyV: () => this.ui.handlers.vanish?.() })[code]?.();
     };
   }
 
@@ -108,11 +128,16 @@ export class Game {
   async start(mode) {
     if (this.previewing) { await this.ui.fade(true, 450); this.previewing = false; this.lock = 0; }
     if (mode.startsWith('ch2')) this.setChapter(2);
-    if (mode === 'new' || mode === 'ch2new') { this.S = this.fresh(); this.save(); }
+    if (mode.startsWith('ch3')) this.setChapter(3);
+    if (mode.startsWith('ch4')) this.setChapter(4);
+    if (mode.startsWith('ch5')) this.setChapter(5);
+    if (mode === 'new' || mode.endsWith('new')) { this.S = this.fresh(); this.save(); }
     this.ui.hideTitle(); this.playing = true;
-    if (this.S.done) { this.setArea(...(this.chapN === 2 ? ['assembly', 'finale'] : ['floor13', 'lift'])); return this.chap.showComplete(this); }
+    if (this.S.done) { this.setArea(...({ 1: ['floor13', 'lift'], 2: ['assembly', 'finale'], 3: ['shed', 'start'], 4: ['lhall', 'start'], 5: ['market', 'start'] })[this.chapN]); return this.chap.showComplete(this); }
     this.setArea(this.S.area, this.S.spawn);
     this.refreshHud(); this.ui.hud(true);
+    if (this.restarted && !mode.endsWith('new')) { this.save(); this.ui.toast('This chapter has changed a great deal since you last played, so it begins again. Your big words have been kept.', 10000); }
+    this.restarted = false;
     await this.ui.fade(false, 900);
   }
   refreshHud() {
@@ -139,6 +164,7 @@ export class Game {
     if (this.area) this.area.group.visible = false;
     for (const p of this.pickups) p.holder.removeFromParent();
     for (const n of this.npcs) n.root.removeFromParent();
+    this.clueT = 0; this.ui.clue(null); if (this.beacon) this.beacon.visible = false;
     this.pickups = []; this.acts = []; this.reads = []; this.trigs = []; this.tickers = []; this.npcs = []; this.thinkers = [];
     const a = this.areas[id] ||= (() => { const ar = BUILD[id](this); this.scene.add(ar.group); return ar; })();
     a.group.visible = true; this.area = a; this.lift.group.visible = !!a.lift; a.ceil = CEIL[id];
@@ -227,6 +253,32 @@ export class Game {
     }
     this.lock--;
   }
+  // ---------- Presley's Courageous Clues: as often as you like, a thought bubble with the exact place to go next ----------
+  // A chapter may give clue(G) => { icon, text, x?, z? }; x/z puts a gold beacon on the spot (or on the door to take first).
+  doClue() {
+    if (this.lock || this.ui.panelOpen) return;
+    const c = this.chap.clue?.(this) || { text: this.chap.hint(this) };
+    this.ui.clue(`<span class="ci">${c.icon || '\uD83D\uDCA1'}</span>${c.text}`); this.clueT = 7; this.audio.word();
+    this.presley.setPose('cheer', 1.2);
+    if (c.x === undefined) { if (this.beacon) this.beacon.visible = false; return; }
+    const b = this.beacon ||= (() => {
+      const g = new THREE.Group(), gold = 0xffa830;
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 3.2, 16, 1, true), additive({ color: gold, opacity: .16 })); beam.position.y = 1.6;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(.45, .7, 24), additive({ color: gold, opacity: .45 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .05;
+      g.add(beam, ring); g.userData = { beam, ring }; this.scene.add(g); return g;
+    })();
+    b.position.set(c.x, 0, c.z); b.visible = true;
+  }
+  updateClue(rdt) {
+    if (!(this.clueT > 0)) return;
+    this.clueT -= rdt;
+    if (this.clueT <= 0) { this.ui.clue(null); if (this.beacon) this.beacon.visible = false; return; }
+    const p = this.presley.pos, v = this.tmp.set(p.x, 1.45, p.z).project(this.camera), el = this.ui.clueEl;
+    el.style.left = Math.min(innerWidth - 140, Math.max(140, (v.x + 1) / 2 * innerWidth)) + 'px'; el.style.top = Math.max(90, (1 - v.y) / 2 * innerHeight) + 'px';
+    el.style.opacity = Math.min(1, this.clueT * 1.5);
+    if (this.beacon?.visible) { const k = .5 + .5 * Math.sin(this.t * 4); this.beacon.userData.ring.scale.setScalar(1 + k * .25); this.beacon.userData.beam.material.opacity = .1 + k * .1; }
+  }
+
   // ---------- words, clues, heart ----------
   async say(lines) {
     this.lock++;
@@ -275,6 +327,7 @@ export class Game {
   update(rdt) {
     if (!this.playing) return;
     const S = this.S, inp = this.input, m = this.malina, cam = this.cam, a = this.area;
+    this.updateClue(rdt);
     if (this.mind > 0) { this.mind -= rdt; this.ui.timer(Math.ceil(Math.max(this.mind, 0))); this.updateBubbles(); if (this.mind <= 0) this.endMind(); }
     const reading = this.mind > 0;
     this.timeScale = damp(this.timeScale, reading ? .3 : 1, 4, rdt);

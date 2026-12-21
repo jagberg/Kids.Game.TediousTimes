@@ -15,7 +15,7 @@ export const WORDS2 = {
   unanimous: 'When everybody agrees, with nobody left out.',
 };
 Object.assign(WORDS, WORDS2); WORD_ORDER.push(...Object.keys(WORDS2));
-Object.assign(NAMES, { W: 'Headmistress Vane', R: 'Principal Roomxev' });
+Object.assign(NAMES, { W: 'Headmistress Vane', R: 'Principal Roomxev', wilf: 'Wilf', dorrit: 'Dorrit', smarm: 'Prefect Smarm', fennick: 'Mr. Fennick', lumb: 'Miss Lumb', hask: 'Mr. Hask, the caretaker' });
 
 export const PROOF = ['badge', 'register', 'cards', 'label', 'letter'];
 Object.assign(CLUES, {
@@ -64,6 +64,7 @@ export const PIANO = ['C', 'A', 'G', 'E'];
 export const ROPES = [3, 1, 4, 2];                // rope tags, shortest rope first (the tower is built from this)
 export const INKWELLS = 7;
 
+const H2 = Math.PI / 2;
 export const T2 = {
   intro: [
     'Grimstone Grammar was a school with four hundred coat pegs, four hundred desks and four hundred dinner plates. What it did not seem to have, that grey and drizzly afternoon, was a single pupil.',
@@ -98,6 +99,36 @@ export const T2 = {
   tipPatrol: 'When <b>crows</b> gather at the windows, the Principal is close. Slip through a door, or crouch on a <b>blue hiding spot</b> until he has gone by.',
   conspicuous: [['L', 'Out here in the corridor we are <b>conspicuous</b>. That means very easy to notice. The opposite of hidden.'], ['M', 'Then we go where the crows aren\u2019t.']],
   hidden: 'Shh. Hidden.',
+  stareFirst: [['N', 'Look at that portrait. Go on, look. Its eyes are following you. Walk past it, and watch them slide along after you.'], ['N', 'Some of these portraits even move to a different wall when nobody is looking. Listen for the scrape.']],
+  // other people (chapter2.js puts them in their rooms). ry: which way they face.
+  people: {
+    wilf: { room: 'gallery', name: 'Wilf', x: -2.0, z: -5.0, ry: H2, look: { kid: true, s: .9, coat: 0x3a4a5e, coatD: 0x1e2838, hair: 0xc8a060, style: 'curly', legs: 0x4a4a52 },
+      thought: 'If I stand very still, maybe I\u2019ll be a coat.',
+      lines: [[['wilf', 'I\u2019m Wilf. I\u2019ve been standing by the coats since Tuesday. Nobody tells me to go anywhere, so I don\u2019t.'], ['wilf', 'The new Principal walks past every few minutes. The crows come with him. You can hear them before you see him.']],
+        [['wilf', 'Tip: he can only see what\u2019s in front of his nose. And it\u2019s a very long nose, so stay behind it.']]] },
+    dorrit: { room: 'gallery', name: 'Dorrit', x: 1.9, z: -4.4, ry: -H2, look: { kid: true, coat: 0x6a2a3a, coatD: 0x3a1420, hair: 0x2a1a14, style: 'plaits', legs: 0x2a2a30, shoe: 'boot' },
+      thought: 'Two hundred and three buttons. Two hundred and four if I find one on the stairs.',
+      lines: [[['dorrit', 'I collect lost buttons. This school loses a lot of them. And a lot of pupils, too.'], ['M', 'Has anyone told the teachers about the Principal?'], ['dorrit', 'I told Mr. Fennick. He gave me a hundred lines for \u201cimagining things\u201d. I imagined them very neatly.']],
+        [['dorrit', 'The portraits move when you\u2019re not looking. Listen for the scrape. I\u2019ve counted six moves this week.']]] },
+    smarm: { room: 'gallery', name: 'Prefect Smarm', x: 1.8, z: -25.2, ry: -H2, spy: true, look: { kid: true, s: 1.08, coat: 0x1e1a2a, coatD: 0x0c0a14, hair: 0x1a1414, style: 'short', legs: 0x1a1a20, scarf: 0x6a1f2a, shoe: 'point', shoeC: 0x0c0a0e },
+      thought: 'The Principal says if I report three Weissmans I get a crow of my own.',
+      lines: [[['smarm', 'Prefect Smarm. Head of Corridor Behaviour. Personal assistant to the Principal.'], ['smarm', 'Out of class? I am telling. PRINCIPAL! Over here!']],
+        [['smarm', 'He\u2019s promised me a feather for my lapel. A real one. PRINCIPAL!']]] },
+    fennick: { room: 'classroom', name: 'Mr. Fennick', x: 3.2, z: -9.4, ry: 0, look: { coat: 0x5a5a48, coatD: 0x30302a, hair: 0x8a8a82, style: 'bald', glasses: 0x2a2a2a, beard: 0x9a9890, len: .1, legs: 0x4a4438, shoe: 'boot' },
+      thought: 'Nine out of ten. Nine out of ten. Ten out of ten? Never.',
+      lines: [[['fennick', 'Sit down, sit down. I am marking.'], ['M', 'Sir, the chalk is writing on the board by itself!'], ['fennick', 'Chalk does not write by itself, Weissman. Chalk has no hands. That is a minus two for imagination.']],
+        [['fennick', 'A Principal who is secretly a Baron? In MY school? Minus five. Write it out a hundred times.']]] },
+    lumb: { room: 'library', name: 'Miss Lumb', x: 3.2, z: -2.6, ry: 0, look: { coat: 0x2f4a3a, coatD: 0x182a20, hair: 0x5a4a3a, style: 'bun', glasses: 0x8a6a2a, len: .9, legs: 0x1a1a1a },
+      thought: 'Shh. Shh. Shh. Shh.',
+      lines: [[['lumb', 'Shh! This is a library.'], ['L', 'Miss Lumb, the books are whispering.'], ['lumb', 'Books do not whisper, young man. Children whisper. Books are perfectly well behaved.']],
+        [['lumb', 'The staff registers? Top shelf. Nobody has been up there since the ladder was eaten by woodworm. Shh!']]] },
+    hask: { room: 'pool', name: 'Mr. Hask', x: -4.7, z: -7, ry: H2, look: { coat: 0x4a5a6a, coatD: 0x2a3440, hair: 0x6a6a62, style: 'short', hat: 0x3a3a40, hatKind: 'woolly', apron: 0x6a5a40, len: .35, legs: 0x3a4048, shoe: 'welly', shoeC: 0x2a3a2a },
+      thought: 'Somebody\u2019s got to keep an eye on them three. Quietly.',
+      lines: [[['hask', 'Mopping an empty pool. Somebody\u2019s got to.'], ['hask', '(He leans closer.) I don\u2019t hold with that new Principal. Neither do the mice. Here\u2019s a thing: he always goes to look at a noise. Flick something down the corridor and off he trots.'], ['hask', 'And that crow over his door? It can\u2019t see what\u2019s hidden under a curtain with a bit of mirror sewn on. Not that I said so.']],
+        [['hask', 'You didn\u2019t hear it from me. I\u2019m only the caretaker. Nobody listens to the caretaker. Very handy, that.']]] },
+  },
+  spyTold: 'Prefect Smarm whistled for the Principal. He\u2019s coming to look!',
+  tipEyes: 'A <b>!</b> over his head means he has noticed something. Get out of his sight before it fills up: step behind something, go through a door, or crouch on a <b>blue hiding spot</b>. He can only see what is in front of him.',
   enter: {
     classroom: 'Thirty desks. Thirty open exercise books. Thirty pencils, still rolling slightly, as if thirty children had stood up a moment ago and never sat back down.',
     vane: 'Everything in the Headmistress\u2019s office had a label, and every label had a number. DESK (1). WINDOW (1). PAPERCLIPS (640). Even the labels had a label. LABELS (118).',
@@ -222,6 +253,13 @@ export const T2 = {
       ['N', 'Presley blew a raspberry. It was a long one, and she meant every bit of it.'],
       ['R', 'I shall take that as a maybe.']],
   ],
+  officeAgain: [
+    [['R', 'You again! I have kept your chair warm. Now, where was I? Oh yes. Join me.']],
+    [['R', 'I have had little badges made with your names on. Think about it.']],
+    [['R', 'My crows have voted. They want you on the team. Six votes to none.']],
+    [['R', 'I shall ask again next time. I am very patient, and very tall.']],
+  ],
+  officeAgainEsc: [['N', 'A crow tapped on the window. He turned round to scold it. His back was turned!']],
   braveNo: [['N', 'It takes courage to say no to a man with that many teeth. The Weissmans had said it together.']],
   escWordAsk: 'Louis had an idea. \u201cPrincipal, the Headmistress is timing the corridor inspection. She says a good principal is always exactly on time. A good principal is\u2026\u201d',
   escWordWrong: [['R', 'I am certainly not that. Do sit down.']],
@@ -367,28 +405,28 @@ export const T2 = {
     cards: 'We haven\u2019t searched the dormitory yet. It\u2019s upstairs.',
     hookRope: 'The registers are on the library\u2019s top shelf. Malina needs a rope. A swimming pool might have one.',
     hookFork: 'Malina needs a hook for her rope. One of the portraits in the dinner hall is staring at something.',
-    register: 'We can reach the library\u2019s top shelf now. The catalogue says which shelf.',
+    register: 'We can reach the library\u2019s top shelf now. The library is along the gallery downstairs, and the card catalogue says which shelf.',
     piano: 'The chalk said his real name is in the piano. The music room is upstairs. \u201cPlay the house with bars.\u201d',
     curtain: 'That crow sees everything. Malina wants a curtain. There\u2019s one over the piano.',
     mirror: 'Malina wants something shiny to sew on the curtain. I saw a cracked mirror in the dormitory.',
     key: 'The tower key is in the Principal\u2019s office. We could vanish past the crow. Or\u2026 he does keep inviting us in.',
     tower: 'We have the tower key. The clock tower door is on the landing upstairs.',
     ropes: 'Shortest rope first. Look how far down each one hangs, and read its tag.',
-    ruler: 'Malina wants a ruler for her next invention. A classroom is a good place for rulers.',
-    bands: 'Malina wants elastic bands. The Headmistress has a jar of exactly two hundred and twelve.',
+    ruler: 'Malina wants a ruler for her next invention. The classroom is the first door along the gallery, and classrooms are full of rulers.',
+    bands: 'Malina wants elastic bands. The Headmistress keeps a jar of exactly two hundred and twelve on her desk. Her office is along the gallery downstairs.',
     five: 'We have five pieces of evidence. Five is a fact! To the Headmistress\u2019s office.',
     invent: 'Malina has all the parts for something. Tap Invent!',
     officeGo: 'His back is turned. Grab what we need and get out of the door!',
   },
   // the line under the room name
   goals: {
-    class: 'Go to the classroom: the first door along the gallery.', board: 'Look at the blackboard.', vane: 'Tell Headmistress Vane. Her office is along the gallery.',
+    class: 'Go to the classroom: the first door along the gallery.', board: 'Look at the blackboard (in the classroom).', vane: 'Tell Headmistress Vane. Her office is along the gallery.',
     invent: 'Malina has an idea. Tap Invent!', officeGo: 'Look around, then get out of the door!',
     badge: 'Hide opposite the gallery mirror and wait for the Principal.', cards: 'Search the dormitory (upstairs).',
-    hookRope: 'Find a rope. Try the swimming pool.', hookFork: 'Find a hook. Try the dinner hall.', register: 'Reach the library\u2019s top shelf.',
+    hookRope: 'Find a rope. Try the swimming pool (end of the gallery).', hookFork: 'Find a hook in the dinner hall (along the gallery). Follow the portrait\u2019s stare.', register: 'Reach the library\u2019s top shelf (along the gallery).',
     piano: 'Play the piano in the music room (upstairs).', curtain: 'Find a curtain for Malina (music room).', mirror: 'Find something shiny for Malina (dormitory).',
-    key: 'Get the tower key from the Principal\u2019s office.', tower: 'Unlock the clock tower (upstairs).', ropes: 'Still the bell.',
-    ruler: 'Find a ruler for Malina (classroom).', bands: 'Find elastic bands for Malina (Headmistress\u2019s office).', five: 'Take the evidence to the Headmistress!',
+    key: 'Get the tower key from the Principal\u2019s office (end of the upstairs landing).', tower: 'Unlock the clock tower (upstairs).', ropes: 'Still the bell: pull the ropes, shortest first (clock tower).',
+    ruler: 'Find a ruler for Malina (classroom).', bands: 'Elastic bands: the jar on the Headmistress\u2019s desk, in her office along the gallery.', five: 'Take the evidence to the Headmistress (her office, along the gallery)!',
   },
   vaneEarly: [['W', 'Classroom, Weissmans. It is the first door. I counted the doors for you.']],
   counting: 'Louis counted the inkwells under his breath. You had better count them too.',

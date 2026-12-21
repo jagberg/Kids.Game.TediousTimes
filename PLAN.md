@@ -31,8 +31,8 @@ Since then the children have been passed from one gloomy place to the next, and
 **recruit them as his henchpeople**. Every chapter he tries a new trick to get them to join.
 
 **The big mystery:** why the Weissmans, of all children? One clue per chapter,
-revealed in Chapter 4. My daughter asked for the answer to stay a surprise. It will be decided
-during the Chapter 4 build and written in a separate `SECRET.md` for Dad only.
+revealed in Chapter 8 (the last chapter). My daughter asked for the answer to stay a surprise. It will be decided
+during the Chapter 8 build and written in a separate `SECRET.md` for Dad only.
 
 ## 3. Characters
 
@@ -65,6 +65,8 @@ Presley, the screen goes quiet, the heart glows, and telekinesis triggers.
 | 2 | Grimstone Grammar | **Headmistress Vane**, counts everything, never blinks |
 | 3 | The Serpentarium | **Great-Aunt Ottilie**, collects glowing creatures |
 | 4 | Wailing Window House | **Cousin Barnaby**, a lighthouse keeper who talks to the fog |
+| 5 | The Clockwork Works | **Lorinda**, a kind toy-mender |
+| 6 | The Moonlight Rattler | **Mrs Claire**, kind and soft, in the cabin next door |
 
 ## 4. Core gameplay loop (each chapter)
 
@@ -128,6 +130,147 @@ Chapter 2 leans on that, and she asked for it to be **long**.
 Carry over from Chapter 1 before or during this build: it was too short (about 3.5 minutes
 for a fast adult) and the characters look toy-like rather than film-style.
 
+## 5c. Chapter 2 fixes (from my daughter's playthrough: 82 minutes, finished)
+
+| What she said | Fix |
+|---|---|
+| The principal walks too fast down the hall; she felt rushed | Slow him down and give more warning before he sees you |
+| He caught her even when his back was turned; he caught her nearly every time | He can only catch you when he is facing you and has a clear line of sight |
+| She skipped the words in the office to escape faster | First visit is the full scene; later visits are one new line and straight to the escape |
+| "Find the rubber bands" gave no idea where (they were in the office) | Every goal hints at where to look, and Louis gives a hint when tapped |
+| She hardly noticed the staring pictures | Much bigger, on the walls you walk past, a sound when one swaps walls, and the narrator points the first one out |
+| The read-aloud voice was annoying and too slow | Normal speed and pitch. A recorded human voice is the better long-term fix |
+| "I wanted there to be people" | Add other pupils to talk to, teachers who don't believe you, a secret helper, and someone working for the villain |
+
+What she liked: the dormitory ("messed up and creepy"), and showing the proof to Headmistress Vane.
+She likes the moment when the grown-ups finally believe the children.
+
+## 5d. Chapter 3 — The Serpentarium (designed with my daughter, not built yet)
+
+A huge glass greenhouse at night, like a jungle indoors. The Weissmans are sent to stay with
+Great-Aunt Ottilie, who collects creatures that glow in the dark.
+
+| | |
+|---|---|
+| Problem | Someone is stealing the creatures one at a time. Each night there is one more empty cage |
+| People | **Great-Aunt Ottilie** (kind, scatty, talks to her creatures). **Laura**, a girl the player's age who feeds the creatures, is great at hiding, knows every hiding place, and has seen things the grown-ups missed. **Visiting scientists** who think the creatures are made up and don't believe the children. Plus enough other daytime people that the thief is not obvious |
+| The secret disguise | Baron Vexmoor is one of the daytime people. **She asked not to be told which.** The build chooses the disguise, keeps it out of the plan and writes it to `SECRET.md` for Dad. It must NOT be a scientist or a scientist's assistant. Clues: his crows, and the one thing he forgets to hide |
+| The thief at night | A tall figure all in black, hooded and gloved, so you cannot tell who it is. The player matches the night-time thief to a daytime person |
+| Creatures | **Star-lizards**: tiny, hang from the glass roof like stars, all blink at once. **Echo-frogs**: cushion-sized, copy any sound they hear (they can give you away, or repeat what the thief said) |
+| Rhythm | Days for exploring and collecting clues, nights for keeping watch. Tense but never rushed |
+| Inventions | **Glow-jar lantern** (jam jar + borrowed star-lizard light). **Movement alarm** (garden twine + flower pots). **The Vanishing Reflector** carried over from Chapter 2, with Presley's rule. Some creatures don't use their eyes, so the Reflector doesn't fool those. **The cage trap** as the finale invention |
+| Ending | Malina hangs the biggest empty cage from the roof and baits it with the rarest creature. The movement alarm goes off and wakes the whole Serpentarium; everyone comes running. The cage drops and locks the thief. The lights and the star-lizards come on and everyone sees who is under the hood |
+| Escape | The crows arrive carrying a chainsaw, cut the cage open and carry him off. Played for comedy, nothing gory |
+| Look | Her favourite rooms are "messed up and creepy": cracked glass, overgrown plants, cages left open. Creepy things must be big and obvious enough to notice |
+| Fair play | If it cannot see you, it cannot catch you. Getting caught is rare, fair and short. Goals say where to look. Louis gives hints |
+| Secret | Still no hint of why he wants the Weissmans |
+
+## 5e. The game is now 8 chapters
+
+My daughter asked for more chapters. Decided with her:
+
+- **8 chapters in all.** Chapters 1 to 5 are built. Chapter 6 is designed below. Chapter 7 is not invented yet.
+- **The big secret (why Baron Vexmoor wants the Weissmans) moves to Chapter 8**, the last chapter. Every chapter before it leaves one clue. This replaces every earlier mention of the secret being revealed in Chapter 4.
+- The title screen says "four chapters" and needs changing to eight.
+
+## 5f. Chapter 3 fixes (from her playthrough: 52 minutes, finished)
+
+| What she said | Fix |
+|---|---|
+| One suspect "looked like" a character from the series (bald, grey beard) | Professor Gorringe redesigned already: curly ginger hair, no beard, green glasses, yellow scarf. Rule for all chapters: no character may resemble anyone from the series |
+| She couldn't open Professor Gorringe's cabinet | Make it open, with something inside |
+| The "DELIVERIES. KEEP OUT" door stayed locked | Make it openable before the chapter ends, with something worth finding behind it |
+
+What she liked best: sneaking out at night. She worked out the thief from his pointy shoes.
+
+## 5g. Chapter 4: Wailing Window House (designed with my daughter, not built yet)
+
+A crooked lighthouse on the rocks, with a storm coming in. The keeper is Cousin Barnaby, who talks to the fog.
+
+| | |
+|---|---|
+| The mystery | What Cousin Barnaby is really talking to: **a ghost ship's crew**, lost, calling up from the fog to ask the way home. He is the only one who answers |
+| The ghosts | A bit scary to look at and hear, and they have **claustrophobia**. They cannot come indoors, so inside is always safe. They are lost because they can't bear to go below deck on their own ship |
+| Captain Lisa | The ghost captain, a woman. Scary until you know her |
+| Hazel | Lisa's daughter, a ghost girl who becomes the player's friend and helps on missions. She **passes through locked gates and railings outdoors** (fetches keys, pulls levers) and **talks to the other ghosts** for you. She is the brave one: she can come inside, but only into big rooms, not tiny ones |
+| The rescue | A boat is stuck on the rocks in the storm. The person rescued is **Baron Vexmoor, disguised as a scuba diver** (mask, rubber suit, flippers, which he keeps on indoors). The player knows something is wrong; the grown-ups don't |
+| Giveaway | **His flippers leave pointy footprints**, because he still has his pointy shoes on inside them. Wet prints to follow at night |
+| The Baron's helper | One of the **Mothball Troupe's wind-up marionettes**, hidden in a sea chest in the diver's room. A puppet by day; at night the chest is empty and you hear clockwork ticking on the stairs. Fair rule applies: if it can't see you, it can't catch you, and you hear it first. She left its weakness to the build: use clockwork running down and salt water seizing it up |
+| Other people | **Barnaby's old mother**, kind, in a small cute cottage beside the lighthouse, who has the children in for tea. She is the one grown-up who believes them straight away. Her name and the inside of the cottage are the build's choice and a surprise |
+| Inventions | Chosen for her at her request: **the rescue line** (rope, corks, rusty anchor), **the ghost-speaker** (old foghorn + brass telescope, for talking to the ghost ship), **the footprint light** (lantern + seashell lens, makes wet footprints glow). **The Vanishing Reflector** carries over with Presley's rule |
+| Moving around | The player walks in and out of the lighthouse freely. Inside: narrow stairs, small rooms, lots to open. Outside: ghosts, fog, rocks, sea. **The outside places are the build's choice and a surprise for her** |
+| Ending | Hazel is the hero. The "diver" puts the great light out on the worst night and jams the lamp-room door. The lamp room is the tiniest room in the lighthouse. Only a ghost can slip in, and Hazel is terrified. The children talk her through it from the stairs (the heart meter is Hazel's this time). She relights the lamp, the ghost ship turns from the rocks, and Captain Lisa sees her daughter do what the whole crew was too afraid to do, which gets them back on board and on their way home. The grown-ups see the beam, find the "diver" with lamp oil on his gloves and pointy prints up the stairs, and believe the children |
+| Escape | He dives off the rocks in his scuba suit, remembers he can't swim, and the crows fish him out with a net and fly off with him. The crows are getting fed up |
+| Rules from her feedback | Lots of sneaking out at night (her favourite). Anything that looks like it opens, opens, with something inside. A locked door is a promise: it opens before the chapter ends. Creepy things are big enough to notice. Goals say where to look. Getting caught is rare, fair and short |
+| Big words | Claustrophobia, plus others for the Word Book |
+| Secret | One clue towards the Chapter 8 secret, and no hint of the answer |
+
+Keep it original: he is a scuba diver, not a sea captain or sailor, and nothing in this chapter may echo a lakeside house, a storm-wrecked home or a frightened guardian from any book.
+
+## 5h. Chapter 4 fixes (from her playthrough: 55 minutes, finished)
+
+- **Best part:** tea at the cottage, because it was small and cute and the grown-up believed her. Every chapter from now on has a small, cute, safe place and a grown-up who believes the children from the start.
+- **Most annoying:** "fill the bucket at the tide pool" did not say which tide pool, so she searched other rooms. Every goal must name the exact place.
+- **What helped most:** Presley's mind-read when stuck. Keep it once per real day, and add **the Courageous Clues** (her name): an unlimited hint where a thought bubble shows a picture of exactly where to go next.
+- **Sneaking:** never caught, and the difficulty felt just right. Keep it.
+- **Originality:** nothing looked like the series.
+
+## 5i. Chapter 5: The Clockwork Works (designed with my daughter, built)
+
+An abandoned toy factory above a sleepy town. Every wind-up toy in the country was made there, including the Baron's marionettes. It is closed, but at night the machines start up by themselves. The Weissmans are visitors, not workers.
+
+| | |
+|---|---|
+| The problem | Town children are waking up to "free" toys from nobody: **tall fashion dolls** (our own, no brand names) and **little toy cars**. Every one has a tiny brass ear hidden inside and is listening |
+| Who hands them out | **Madame Pennywhistle**, the Baron's helper: all smiles at her market stall, giving toys away "for free, dearie" |
+| Where the sounds go | **Tin messenger birds** tick from house to house each night, collect what the toys heard, and carry it to a **hidden nest in the factory roof** |
+| The mission | Go to **every house** in town and get the toys back by **trading** them for better ones |
+| Trade toys | **Malina makes them**: teddy bears, clickers and squishies. Each needs parts from the factory (fluff and fabric, springs and buttons, something stretchy), which is the reason to explore it |
+| Quinn | A town girl who joins the missions, nearly as tall as her mum. She carries a picture of the doll and a picture of the car, goes door to door, and asks the grown-ups whether their kids have one. Each "yes" adds a house to the list |
+| Quinn's mum | A spy and detective. Met at Quinn's house |
+| Safe place | **Lorinda the toy-mender** (her name), in her tiny cosy workshop: shelves of mended toys, a kettle on the stove, a window over the factory floor. Kind, and believes them from the start |
+| Rooms (she asked for 7 or 8) | 1 Lorinda's Workshop. 2 The Great Factory Floor (cogs, conveyor belts, machines that start by themselves). 3 The Half-Finished Doll Room (faceless dolls, creepy). 4 The Music-Box Hall (one box plays backwards). 5 The Old Marionette Workshop (strings that sway when nobody is there). 6 The Parts Store. 7 The Boiler Room (hissing, banging pipes). 8 The Rooftop Catwalks to the nest. Town: the market, the houses, Quinn's house |
+| Night sneaking | Catwalks, cogs and belts, with ticking clockwork patrollers you hear before you see. Same fair rules as before |
+| Presley | Mind-read stays once per real day. New: **the Courageous Clues**, unlimited |
+| Inventions | **The Vanishing Cape** carries over (her request). Others are the build's choice and a surprise |
+| Surprises | **The Baron's disguise, the ending and the new inventions** are a surprise for her (details in SECRET.md). He escapes at the end, as always, and the crows are involved |
+| Rules carried over | Every goal names the exact place. Anything that looks like it opens, opens. Locked doors open before the end. Creepy things big enough to notice. Getting caught is rare, fair and short |
+| Secret | One clue towards the Chapter 8 secret, and no hint of the answer |
+
+Keep it original: no child workers, no foreman, no hypnosis, no eye doctor, no lumber or sawmill. The children are guests of the town, not workers.
+
+## 5j. Chapter 5 fixes (from her playthrough: 1 hour, finished)
+
+- **Best part:** going to the houses to trade the toys. Keep visiting people one by one and working out what each one needs.
+- **Stuck:** never, the first chapter where that happened. Keep exact-place goals and the Courageous Clues.
+- **Length:** 1 hour felt just right. Aim for the same.
+- **Sneaking:** caught once, right beside a marionette, when the Vanishing Cape would not work because Presley was scared. She likes that rule and wants it kept.
+- **The Baron was too easy:** she knew him the moment he appeared. She wants it hard from now on, and does not want to be told how.
+- **Looks:** she noticed nothing wrong. Dad's side found three things to fix in the next build: Lorinda's head reads as a plain white blob, long goal text runs under the Notebook and Sound buttons, and the Market Square cobbles look like polka dots.
+
+## 5k. Chapter 6: The Moonlight Rattler (designed with my daughter, not built yet)
+
+A long, rickety sleeper train racing through a snowy night. Floors creak, lamps swing, doors slide open by themselves, and the carriages wobble round the bends.
+
+| | |
+|---|---|
+| The problem | **The train won't stop.** It rushes past every station, and nobody has ever seen the driver |
+| The mission | Get to the engine, find out who is driving, and stop the train |
+| Cabin to cabin | Knock on every passenger's door and collect their **secrets**. Each one saw or heard one strange thing, and some only tell after being helped. The secrets fit together in the notebook like a puzzle |
+| Passengers | **As creepy as possible, and some odd.** She has been told about three: the lady who never stops knitting (her scarf runs down the whole corridor), the man who feeds an empty birdcage, and the passenger in the top bunk behind shut curtains who only whispers. The rest are a surprise |
+| Olivia | A girl, good at secret missions, who joins the player. Already on the train on a mission of her own |
+| Safe place | **The Weissmans' own cabin**, with bunks and a snowy window. **Mrs Claire**, their guardian, has the cabin next door. A small window in the wall and a **microphone on each side** let them see and hear each other (my daughter's idea). She is kind and soft, believes them from the start, and always answers |
+| The Baron's helper | **The Sleepwalker**, who wanders the train at night with closed eyes and always seems to end up outside your door |
+| Places | 1 The Weissmans' cabin and Mrs Claire's. 2 The Sleeping Carriage. 3 The Dining Car (sliding plates). 4 The Luggage Van (trunks to open). 5 The Library Carriage (books fall at every bend). 6 The Forgotten Carriage (dusty, dark, unused for years). 7 The Roof (wind, snow, low tunnels). 8 The Engine |
+| Night sneaking | The Sleepwalker listens. Creep when the train is quiet and move when it rattles. Same fair rules: a warning first, and being caught is rare and short |
+| Presley | Mind-read once per real day. The Courageous Clues, unlimited |
+| Inventions | **The Vanishing Cape** and Presley's rule carry over. The new ones are a surprise |
+| Surprises | **The Baron's disguise, the ending and the new inventions** (details in SECRET.md). He escapes at the end, as always |
+| Rules carried over | Every goal names the exact place. Anything that looks like it opens, opens. Locked doors open before the end. Creepy things big enough to notice |
+| Secret | One clue towards the Chapter 8 secret, and no hint of the answer |
+
+Keep it original: no murder mystery on the train, and nothing that echoes a scene from any book or film. The name was checked against one obvious clash only: her first choice of place was called "the Midnight Express", which is a film title, so she renamed it.
+
 ## 6. Technical plan
 
 | Area | Approach |
@@ -138,6 +281,7 @@ for a fast adult) and the characters look toy-like rather than film-style.
 | Characters | Semi-realistic stylised characters, modelled in Blender or a character creator **whose licence allows web/game export** (check before buying). Animations: Mixamo (free) retargeted |
 | Audio | Original music (commissioned or generated with a tool whose licence allows it), CC0 sound effects. Web Audio, started on first tap (iOS requirement) |
 | Saving | `localStorage`: chapter progress, Word Book, notebook clues, Presley's last mind-read date |
+| Saves across updates | A save must keep working when chapters and features are added. New save fields get defaults; never rename or remove a field, room id or flag that an existing save uses. Only when a chapter's rooms or story order change drastically, bump that chapter's number in `game/js/save.js`: the chapter restarts, learned words are kept, and the player is told why. `node tools/check-save.mjs` checks the rule |
 | iPad budget | 60 fps target on a recent iPad; keep each chapter under about 150 MB of GPU memory, as Safari kills heavy tabs. Pixel ratio capped at 1.5 |
 | Testing | Desktop browser with keyboard during the build; the real iPad (same Wi-Fi) for every milestone |
 
@@ -163,4 +307,4 @@ for a fast adult) and the characters look toy-like rather than film-style.
 - Narrator: text only, or a recorded voice? (Dad reading it would be fun)
 - Character art route: model in-house, buy a base model, or commission an artist
 - Music source
-- The secret answer (Chapter 4)
+- The secret answer (Chapter 8)

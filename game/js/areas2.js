@@ -33,13 +33,13 @@ function mats() {
 
 // ---------- the room helper ----------
 // doors: [side 'N'|'S'|'E'|'W', position along that wall, area it leads to, label, width]
-function room(id, name, w, d, h, o = {}) {
+export function room(id, name, w, d, h, o = {}) {
   mats();
   const a = newArea(id, name, { hemi: [0xb4bcae, 0x4a4236, 1.35], fog: [0x242a24, .018], music: 'school', ...o.area });
-  const sh = new Batch(), b = new Batch(), S = a.solids, X = w / 2, st = M2.styles[o.st || 'wood'];
+  const sh = new Batch(), b = new Batch(), S = a.solids, X = w / 2, st = typeof o.st === 'object' ? o.st : M2.styles[o.st || 'wood'];
   Object.assign(a, { doors: [], portraits: [], hides: [], crows: [], w, d, h });
   if (!o.noFloor) sh.slab(-X, -d, X, 0, 0, o.floor || M.planks, 2);
-  sh.slab(-X, -d, X, 0, h, M.ceiling, 4, true);
+  sh.slab(-X, -d, X, 0, h, o.ceilMat || M.ceiling, 4, true);
   const ops = { N: [], S: [], E: [], W: [] };
   for (const [side, c, to, label, dw = 1.15] of o.doors || []) ops[side].push({ c, w: dw, h: 2.3, to, label });
   wall(sh, S, 'x', -d, -X, X, 1, h, ops.N, st); wall(sh, S, 'x', 0, -X, X, -1, h, ops.S, st);
@@ -56,7 +56,7 @@ function room(id, name, w, d, h, o = {}) {
   for (const [side, c] of o.windows || []) { const [axis, at, inw] = cfg[side], x = axis === 'x' ? c : at, z = axis === 'x' ? at : c, ry = side === 'W' ? H : side === 'E' ? -H : side === 'N' ? 0 : PI; windowUnit(a, sh, x, z, ry, o.win); if (o.crows) crowsAt(a, x, z, ry); }
   return { a, sh, b, S, X };
 }
-function done(a, sh, b, dustN = 120) {
+export function done(a, sh, b, dustN = 120) {
   a.group.add(dust([-a.w / 2 + .3, .3, -a.d + .3, a.w / 2 - .3, Math.min(a.h, 4) - .4, -.3], dustN));
   for (const m of a.moon) m.userData.base = m.opacity;
   a.updaters.push((dt, t, G) => portraitsUpdate(a, dt, G));
@@ -64,7 +64,7 @@ function done(a, sh, b, dustN = 120) {
 }
 
 // ---------- crows on a window sill (hidden until the Principal is near) ----------
-function crowsAt(a, x, z, ry, n = 3, always = false) {
+export function crowsAt(a, x, z, ry, n = 3, always = false) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; a.group.add(g);
   for (let i = 0; i < n; i++) { const c = makeCrow(); c.position.set((i - (n - 1) / 2) * .42 + rr(-.06, .06), 1.06, .16); c.rotation.y = rr(-.5, .5); c.userData.ph = rr(0, 6); g.add(c); }
   g.visible = always; g.userData.wx = x; g.userData.wz = z; if (!always) a.crows.push(g);
@@ -83,13 +83,13 @@ function face(i) {
     g.fillStyle = skin; g.beginPath(); g.ellipse(64, 70, 30 - k % 3 * 2, 40, 0, 0, 7); g.fill(); g.fillRect(56, 100, 16, 22);
     g.fillStyle = ['#d8d4c8', '#2a1c14', '#8a8a88', '#5a3a20', '#e8e4d8', '#1a1614'][k];                                   // hair, wig or bald spot
     if (k % 2) { g.beginPath(); g.ellipse(64, 40, 33, 20, 0, PI, 0); g.fill(); g.fillRect(31, 38, 9, 40 + k * 4); g.fillRect(88, 38, 9, 40 + k * 4); } else { g.beginPath(); g.ellipse(64, 36, 30, 14, 0, PI, 0); g.fill(); g.beginPath(); g.arc(34, 62, 10, 0, 7); g.arc(94, 62, 10, 0, 7); g.fill(); }
-    g.fillStyle = '#f4f0e4'; for (const x of [50, 78]) { g.beginPath(); g.ellipse(x, 66, 9, 6.5, 0, 0, 7); g.fill(); }  // eye whites: the pupils are real, and move
+    g.fillStyle = '#f4f0e4'; for (const x of [50, 78]) { g.beginPath(); g.ellipse(x, 66, 12, 8.5, 0, 0, 7); g.fill(); }  // eye whites: the pupils are real, and move
     g.strokeStyle = '#2a1a14'; g.lineWidth = 3; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(64 + s * 6, 54 + k % 2 * 2); g.lineTo(64 + s * 24, 52 - k % 3); g.stroke(); }
     g.lineWidth = 2; g.beginPath(); g.moveTo(64, 70); g.lineTo(60, 88); g.lineTo(67, 89); g.stroke(); g.beginPath(); g.moveTo(52, 101); g.quadraticCurveTo(64, 97 + k % 3 * 2, 76, 101); g.stroke();
     g.fillStyle = 'rgba(40,30,10,.25)'; g.fillRect(0, 0, w, h);
   }, { repeat: false });
 }
-const pupilGeo = new THREE.CircleGeometry(.03, 10), pupilMat = new THREE.MeshBasicMaterial({ color: 0x0a0806 });
+const pupilGeo = new THREE.CircleGeometry(.036, 12), pupilMat = new THREE.MeshBasicMaterial({ color: 0x0a0806 });
 function portrait(a, x, y, z, ry, o = {}) {
   const g = new THREE.Group(), s = o.s || 1, b = new Batch(); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s);
   const pic = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1), std({ map: face(a.portraits.length + (o.k || 0)), roughness: .6 })); pic.position.z = .03; g.add(pic);
@@ -105,14 +105,14 @@ function portraitsUpdate(a, dt, G) {
   for (const p of a.portraits) {
     const tg = p.lookAt || { x: m.x, y: 1.1, z: m.z };
     p.g.worldToLocal(_v.set(tg.x, tg.y, tg.z));
-    const d = Math.max(.6, _v.z), ex = clamp(_v.x / d * .05, -.034, .034), ey = clamp(_v.y / d * .04, -.02, .02);
+    const d = Math.max(.6, _v.z), ex = clamp(_v.x / d * .09, -.04, .04), ey = clamp(_v.y / d * .05, -.018, .018);
     for (const e of p.pupils) e.position.set(e.userData.x + ex, .0875 + ey, .035);
     if (!p.spots || G.lock) continue;                                    // some of them change walls when nobody is looking
     p.t -= dt;
     const far = Math.hypot(p.g.position.x - m.x, p.g.position.z - m.z) > 7, seen = G.onScreen(p.g.position.x, p.g.position.y, p.g.position.z, 1.1);
     if (p.t < 0 && far && !seen) {
       const n = p.spots[(p.i + 1) % p.spots.length];
-      if (!G.onScreen(n[0], n[1], n[2], 1.15)) { p.i++; p.g.position.set(n[0], n[1], n[2]); p.g.rotation.y = n[3]; p.t = rr(14, 24); p.moved = true; }
+      if (!G.onScreen(n[0], n[1], n[2], 1.15)) { p.i++; p.g.position.set(n[0], n[1], n[2]); p.g.rotation.y = n[3]; p.t = rr(14, 24); p.moved = true; G.audio.slide?.(); }
     } else if (p.moved && seen && !far) { p.moved = false; G.audio.creak(.3); G.quip('moved'); }
   }
 }
@@ -167,8 +167,9 @@ export function buildGallery() {
   b.box(.5, 2.0, 1.8, M.woodDark, 2.72, 1.0, -27, 0, 0, 0, 1.5); b.box(.04, 1.5, 1.6, M.glass, 2.45, 1.15, -27); solidRect(S, 2.72, -27, .55, 1.8, 0, true);
   for (let i = 0; i < 5; i++) { b.cyl(.07, .03, .16, M.brass, 2.6, 1.0 + (i % 2) * .55, -27.6 + i * .3); b.cyl(.05, .05, .03, M.brass, 2.6, .9 + (i % 2) * .55, -27.6 + i * .3); }
   bench(b, S, 2.5, -3.2, -H); bench(b, S, -2.5, -35, H);
-  portrait(a, 2.97, 2.2, -3.4, -H); portrait(a, -2.97, 2.2, -35, H); portrait(a, 2.97, 2.2, -42.6, -H);
-  portrait(a, -2.97, 2.2, -23, H, { spots: [[-2.97, 2.2, -23, H], [-2.97, 2.2, -8.6, H], [2.97, 2.2, -19, -H]] });
+  const big = { s: 1.8 };                                                 // big enough to notice as you walk past
+  portrait(a, 2.97, 2.2, -3.4, -H, big); portrait(a, -2.97, 2.2, -35, H, big); portrait(a, 2.97, 2.2, -42.6, -H, big);
+  portrait(a, -2.97, 2.2, -23, H, { ...big, spots: [[-2.97, 2.2, -23, H], [-2.97, 2.2, -8.6, H], [2.97, 2.2, -24.85, -H]] });
   for (const [x, z, ry] of [[-3, -.02, 0], [3, -.02, -H], [-3, -43.98, H], [3, -43.98, PI]]) cobweb(a, x, 4.2, z, ry, 1.4);
   a.patrol = { x: .2, z0: -4, z1: -41 };
   a.refs.feather = [-2.3, -42.5];
@@ -184,8 +185,9 @@ export function buildLanding() {
   sh.slab(-.8, -29.2, .8, -.8, .012, M2.carpet, 1);
   hide(a, b, 1.95, -12.5, 1); hide(a, b, -1.95, -22.4, -1); hide(a, b, 1.95, -26.5, 1);
   crate(b, S, -2.0, -12.2, .2, .8); for (let i = 0; i < 7; i++) b.sph(.07, col(0xe8e4d6, .9), -2.0 + rr(-.2, .2), .72, -12.2 + rr(-.2, .2), 1, .5, 1.4);
-  portrait(a, -2.47, 2.1, -5, H); portrait(a, 2.47, 2.1, -28.9, -H);
-  portrait(a, 2.47, 2.1, -18.5, -H, { spots: [[2.47, 2.1, -18.5, -H], [-2.47, 2.1, -28, H], [2.47, 2.1, -6.6, -H]] });
+  const big = { s: 1.8 };
+  portrait(a, -2.47, 2.1, -5, H, big); portrait(a, 2.47, 2.1, -28.9, -H, big);
+  portrait(a, 2.47, 2.1, -18.5, -H, { ...big, spots: [[2.47, 2.1, -18.5, -H], [-2.47, 2.1, -28, H], [2.47, 2.1, -6.6, -H]] });
   // the crow that guards the Principal's door
   const sc = a.refs.sentinel = makeCrow(); sc.position.set(1.35, 2.72, -29.75); sc.scale.setScalar(1.4); a.group.add(sc); b.box(.5, .05, .2, M.woodDark, 1.35, 2.7, -29.85);
   a.updaters.push((dt, t, G) => { sc.rotation.y = Math.atan2(G.malina.pos.x - 1.35, G.malina.pos.z + 29.75); });

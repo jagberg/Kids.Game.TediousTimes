@@ -12,9 +12,21 @@ import { UI } from './ui.js';
 import { Input } from './input.js';
 import { CameraRig } from './camera.js';
 import { Game } from './game.js';
+import { loadVoiceIndex } from './voice.js';
+loadVoiceIndex();
 
 const Q = new URLSearchParams(location.search);
-if (Q.has('reset')) { try { for (const k of ['tt-save-v1', 'tt-save-ch2', 'tt-ch2', 'tt-mind']) localStorage.removeItem(k); } catch { /* nothing to clear */ } }
+// Safari can keep an old index.html and load newer game code (or the reverse), which breaks the title screen.
+// The page and the code each carry a build number; on a mismatch, reload once at a fresh address to fetch the page again.
+// Bump BUILD here AND data-build in index.html together whenever a release changes both.
+const BUILD = '5';
+if (document.documentElement.dataset.build !== BUILD) {
+  if (!sessionStorage.getItem('tt-rebuild')) { sessionStorage.setItem('tt-rebuild', '1'); Q.set('v', Date.now()); location.replace(location.pathname + '?' + Q); }
+  else document.getElementById('loadmsg').textContent = 'The game has been updated. Please close this tab and open the game again.';
+  throw new Error('stale page');
+}
+sessionStorage.removeItem('tt-rebuild');
+if (Q.has('reset')) { try { for (const k of ['tt-save-v1', 'tt-save-ch2', 'tt-ch2', 'tt-save-ch3', 'tt-ch3', 'tt-save-ch4', 'tt-ch4', 'tt-save-ch5', 'tt-ch5', 'tt-mind']) localStorage.removeItem(k); } catch { /* nothing to clear */ } }
 const showError = msg => { const m = document.getElementById('loadmsg'); if (m && document.getElementById('title').style.display !== 'none') m.textContent = 'Something went wrong: ' + msg; };
 addEventListener('error', e => showError(e.message)); addEventListener('unhandledrejection', e => showError(e.reason?.message || e.reason));
 
@@ -39,11 +51,12 @@ const studio = new THREE.Scene(); studio.environment = scene.environment; studio
   studio.add(new THREE.HemisphereLight(0xdfe8e0, 0x40382c, 1.5), key, rim); }
 const thumbCam = new THREE.PerspectiveCamera(30, 1, .05, 30);
 function thumb(obj, camPos, look, fov, bg) {
-  const parent = obj.parent; studio.add(obj); studio.background = new THREE.Color(bg);
+  const parent = obj.parent, pr = renderer.getPixelRatio(), sz = renderer.getSize(new THREE.Vector2()); studio.add(obj); studio.background = new THREE.Color(bg);
   thumbCam.fov = fov; thumbCam.position.set(...camPos); thumbCam.lookAt(...look); thumbCam.updateProjectionMatrix();
   renderer.setPixelRatio(1); renderer.setSize(176, 176, false); renderer.render(studio, thumbCam);
   const url = renderer.domElement.toDataURL('image/jpeg', .85);        // same task as the render, so the picture is still there
   studio.remove(obj); parent?.add(obj);
+  renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false);     // put the screen back (pictures are also taken mid-game)
   return url;
 }
 
@@ -121,9 +134,9 @@ function stageState(name) {
   };
   requestAnimationFrame(frame);
 
-  const ch2 = !staged && Q.get('chapter') === '2';
-  if (!staged && !ch2) { game.preview(); ui.fade(false, 1400); }
-  const mode = staged ? 'continue' : ch2 ? 'ch2' : await ui.title(game.titleInfo());
-  if (staged || ch2) audio.start();
+  const chq = !staged && ({ 2: 'ch2', 3: 'ch3', 4: 'ch4', 5: 'ch5' })[Q.get('chapter')];        // ?chapter=2 to 5 jumps straight in
+  if (!staged && !chq) { game.preview(); ui.fade(false, 1400); }
+  const mode = staged ? 'continue' : chq || await ui.title(game.titleInfo());
+  if (staged || chq) audio.start();
   await game.start(mode);
 })();

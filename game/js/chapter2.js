@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { shift } from './story.js';
 import { T2 as T, CIPHER2, PIANO, ROPES, INKWELLS } from './story2.js';
-import { makeCrow, POSES } from './characters.js';
+import { makeCrow, makePerson, POSES } from './characters.js';
 import { clamp, additive, TEX, rr, glowMat, xrayTex } from './gfx.js';
+import { watcher, setVanish, scare as scareS, calm as calmS } from './sneak.js';
 
 const PI = Math.PI;
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -50,11 +51,6 @@ async function proof(G, k) {
 }
 
 // ---------- the Vanishing Reflector: works only while Presley is brave ----------
-function setVanish(G, on) {
-  G.vanish = on;
-  G.sparks ||= G.party.map(() => { const s = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.7), additive({ map: TEX.glow, color: 0xbfe0ff, opacity: .3 })); s.visible = false; G.scene.add(s); return s; });
-  G.party.forEach((p, i) => { p.body.visible = !on; G.sparks[i].visible = on; });
-}
 function vanish(G) {
   if (G.lock || !HUBS[G.area.id] || !has(G, 'reflector')) return;
   if (G.vanish) { setVanish(G, false); return hud(G); }
@@ -62,16 +58,8 @@ function vanish(G) {
   if (G.S.heart < 5) return G.ui.toast(T.vanishNoHeart, 7000, true);
   setVanish(G, true); G.audio.whoosh(); G.ui.toast(T.vanishOn, 5000); hud(G);
 }
-function scare(G, i) {
-  setVanish(G, false); G.scared = true; G.presley.setFace('worried'); G.presley.setPose('shock'); G.audio.squeak(1); G.ui.setHeart(.5);
-  G.ui.toast(T.scared[i] + ' ' + T.tipCalm, 10000, true); hud(G);
-}
-function calm(G, how) {
-  if (!G.scared || G.lock) return;
-  G.scared = false; G.presley.setFace('happy'); G.presley.setPose(how === 'hug' ? 'hugged' : null);
-  if (how === 'hug') { G.face(G.malina, G.presley.pos.x, G.presley.pos.z); G.malina.setPose('kneelHug'); setTimeout(() => { G.malina.setPose(null); G.presley.setPose(null); }, 1300); }
-  G.ui.setHeart(1, true); G.audio.heartbeat(); G.ui.toast(how === 'hug' ? T.hugged : T.storied[Math.random() * T.storied.length | 0], 6000); hud(G);
-}
+const scare = (G, i) => scareS(G, T.scared[i] + ' ' + T.tipCalm);
+const calm = (G, how) => calmS(G, how, how === 'hug' ? T.hugged : T.storied[Math.random() * T.storied.length | 0]);
 
 // ---------- entering any room ----------
 export function enter(G, id) {
@@ -91,8 +79,13 @@ export function enter(G, id) {
   G.thinkers = [{ obj: G.louis, y: 1.75, text: T.thoughts.louis }, { obj: m, y: 1.9, text: T.thoughts.malina },
     ...a.portraits.map((p, i) => ({ obj: p.g, y: .8, text: p.lookAt ? T.thoughts.starer : T.thoughts.portrait[i % 3], range: 14 }))];
   if (T.enter[id] && !F['seen_' + id] && id !== 'assembly') G.trigs.push({ when: () => true, run: () => { G.flag('seen_' + id); ui.toast(T.enter[id], 12000); } });
-  if (a.portraits.length) G.trigs.push({ when: () => F.patrol && !F.stare && a.portraits.some(p => dist(p.g.position, m.pos) < 3.2), run: () => { G.flag('stare'); G.quip('stare'); } });
+  if (a.portraits.length) G.trigs.push({ when: () => F.patrol && !F.stare && a.portraits.some(p => dist(p.g.position, m.pos) < 4), run: () => G.run(async () => {
+    G.flag('stare'); const pt = a.portraits.reduce((b, p) => dist(p.g.position, m.pos) < dist(b.g.position, m.pos) ? p : b).g.position;
+    ui.cine(true); await G.cam.move([m.pos.x + (pt.x - m.pos.x) * .3, 1.7, m.pos.z + (pt.z - m.pos.z) * .3 + (pt.z > m.pos.z ? -1.5 : 1.5)], [pt.x, pt.y, pt.z], 1.1, 40);
+    G.audio.creak(.4); await G.say(T.stareFirst); G.cam.release(); ui.cine(false);
+  }) });
   ROOMS[id](G);
+  if (F.intro2) cast(G, id);
   if (HUBS[id] && F.patrol) patrol(G, G.fromOffice); G.fromOffice = false;
   hud(G); goal(G);
 }
@@ -110,12 +103,32 @@ async function door(G, d) {
   await G.goto(d.to, G.area.id);
 }
 
+// ---------- other people: pupils, teachers who don't believe a word, a secret helper, and the Principal's spy ----------
+// (the dormitory, music room, dinner hall and clock tower stay empty on purpose: empty is creepier)
+function cast(G, id) {
+  G.cast ||= {};
+  for (const [key, who] of Object.entries(T.people)) {
+    if (who.room !== id) continue;
+    const p = G.cast[key] ||= makePerson(who.look);
+    G.addNpc(p); p.root.visible = true; p.go = null; p.pos.set(who.x, 0, who.z); p.root.rotation.y = who.ry; p.setPose(who.pose || null); G.faceOf(p, key);
+    let n = 0;
+    G.act({ x: who.x + Math.sin(who.ry) * .5, z: who.z + Math.cos(who.ry) * .5, r: 1.5, label: 'Talk to ' + who.name, run: async () => {
+      G.face(p, G.malina.pos.x, G.malina.pos.z); await G.say(who.lines[Math.min(n, who.lines.length - 1)]); n++;
+      if (who.spy && G.pat) { G.pat.lure = { x: G.malina.pos.x, z: G.malina.pos.z, t: 2, sp: 2.2 }; G.audio.caw(1); G.ui.toast(T.spyTold, 6000); }
+      p.root.rotation.y = who.ry;
+    } });
+    G.thinkers.push({ obj: p, y: who.look.kid ? 1.7 : 2.3, text: who.thought });
+  }
+}
+
 // ---------- the Principal on patrol (gallery and landing) ----------
 function patrol(G, emerge) {
   const a = G.area, V = G.villain, m = G.malina, S = G.S, F = S.flags, ui = G.ui, { x: px, z0, z1 } = a.patrol;
   const far = emerge ? z1 : Math.abs(m.pos.z - z0) > Math.abs(m.pos.z - z1) ? z0 : z1;
-  V.root.visible = !emerge; V.pos.set(px, 0, far); V.setPose('clasp'); V.lookOverride = null; V.root.rotation.y = far === z0 ? PI : 0;
-  const P = G.pat = { to: far === z0 ? z1 : z0, pause: 0, lure: null, grace: 4, cool: 0, scareT: rr(11, 16), near: false, wait: emerge ? 12 : 0 };
+  // He starts at the far end with his back to you, studying the end wall for a few seconds before he turns round.
+  V.root.visible = !emerge; V.pos.set(px, 0, far); V.setPose('clasp'); V.lookOverride = null; V.root.rotation.y = far === z0 ? 0 : PI;
+  const P = G.pat = { to: far, pause: -2, lure: null, grace: 4, cool: 0, scareT: rr(11, 16), near: false, wait: emerge ? 12 : 0 };
+  const eyes = P.eyes = watcher(G, V, { y: 2.75, onNotice: () => { if (!F.tipEyes) { G.flag('tipEyes'); ui.toast(T.tipEyes, 9000, true); } } });
   for (const c of a.crows) c.visible = false;
   G.thinkers.push({ obj: V, y: 2.9, text: T.thoughts.roomxev, range: 30, seen: () => bonusGlove(G) });
   G.tick((dt) => {
@@ -124,8 +137,10 @@ function patrol(G, emerge) {
     if (P.wait > 0) { if ((P.wait -= dt) <= 0) { V.root.visible = true; G.audio.door(); P.grace = 2; } return; }     // he comes out of his office a little later
     P.grace -= dt; P.cool -= dt;
     // walking: up and down the corridor, unless a piece of chalk (or a crow) has given him somewhere better to be
+    // (if he has noticed something, he stops and peers at it instead)
     const L = P.lure, tx = L ? L.x : px, tz = L ? L.z : P.to, dx = tx - V.pos.x, dz = tz - V.pos.z, d = Math.hypot(dx, dz);
-    if (d > .25) { const st = Math.min(d, (L ? L.sp : 1.45) * dt); V.pos.x += dx / d * st; V.pos.z += dz / d * st; G.turnTo(V.root, dx, dz, dt, 5); }
+    if (eyes.k > .15) G.turnTo(V.root, m.pos.x - V.pos.x, m.pos.z - V.pos.z, dt, 1.5);
+    else if (d > .25) { const st = Math.min(d, (L ? L.sp : 1.05) * dt); V.pos.x += dx / d * st; V.pos.z += dz / d * st; G.turnTo(V.root, dx, dz, dt, 3); }
     else if (L) { if ((L.t -= dt) < 0) P.lure = null; }
     else if ((P.pause += dt) > 2.2) { P.pause = 0; P.to = P.to === z0 ? z1 : z0; }
     // crows gather at the windows near him
@@ -136,7 +151,7 @@ function patrol(G, emerge) {
       G.hid = !!h; for (const p of G.party) p.basePose = h ? POSES.crouch : null;
       if (h) { ui.toast(T.hidden, 2500); G.walk(G.louis, h.x, h.z - .55, 3); G.walk(G.presley, h.x, h.z + .5, 3); } else { for (const p of [G.louis, G.presley]) { p.stay = false; p.go?.res(); p.go = null; } }
     }
-    const dd = dist(V.pos, m.pos), fwd = (Math.sin(V.root.rotation.y) * (m.pos.x - V.pos.x) + Math.cos(V.root.rotation.y) * (m.pos.z - V.pos.z)) / (dd || 1);
+    const dd = dist(V.pos, m.pos);
     const near = dd < 15;
     if (near !== P.near) { P.near = near; G.audio.setMood(near ? 'sneak' : a.music); if (near && !F.tipPatrol) { G.flag('tipPatrol'); ui.toast(T.tipPatrol, 13000, true); } }
     // the Reflector drops the moment Presley is scared
@@ -149,9 +164,10 @@ function patrol(G, emerge) {
     if (a.id === 'gallery' && F.vaneTest && !S.proof.includes('badge') && G.hid && h === a.hides[0] && !L && Math.abs(V.pos.z - h.z) < 1.1) return G.run(() => badge(G));
     // landing: the crow over his door
     if (a.refs.sentinel && !G.vanish && !G.hid && !G.noSee && P.cool < 0 && dist({ x: 0, z: -29 }, m.pos) < 4.2) {
-      P.cool = 14; G.audio.caw(3); ui.toast(F.crowTip ? T.crowSaw : T.crowDoor + ' ' + T.crowSaw, 7000); G.flag('crowTip'); P.lure = { x: m.pos.x, z: m.pos.z, t: 2, sp: 3 };
+      P.cool = 14; G.audio.caw(3); ui.toast(F.crowTip ? T.crowSaw : T.crowDoor + ' ' + T.crowSaw, 7000); G.flag('crowTip'); P.lure = { x: m.pos.x, z: m.pos.z, t: 2, sp: 2.2 };
     }
-    if (!G.hid && !G.vanish && !G.noSee && P.grace < 0 && (dd < 1.7 || dd < 8.5 && fwd > .45)) G.run(() => spotted(G));
+    // Caught only when he is facing you, close enough, with nothing in the way, and after the warning has filled up.
+    if (eyes.update(dt, G.hid || G.vanish || G.noSee || P.grace > 0)) { eyes.reset(); G.run(() => spotted(G)); }
   });
 }
 async function spotted(G) {
@@ -226,7 +242,7 @@ function gallery(G) {
     G.walk(W, 0, -17, 2).then(() => { W.root.visible = false; });
     await G.say(T.afterMeet.slice(3));
     G.tickers.splice(G.tickers.indexOf(crows), 1); p.setFace('happy');
-    l.stay = p.stay = false; cam.release(); ui.cine(false); G.flag('intro2'); G.flag('patrol'); G.clue('roomxev');
+    l.stay = p.stay = false; cam.release(); ui.cine(false); G.flag('intro2'); G.flag('patrol'); G.clue('roomxev'); cast(G, 'gallery');
     patrol(G); V.pos.z = -34; G.pat.to = a.patrol.z1; G.pat.grace = 8; hud(G); goal(G);
     ui.toast(T.tipClass, 12000, true);
   }
@@ -480,17 +496,20 @@ function office(G) {
     await offer();
   }
   async function offer() {
-    const n = S.caught % 3; S.caught++; G.save();
+    const first = !S.caught; S.caught++; G.save();
     ui.cine(true); ui.timer(null); O.t = 0; O.in = true; G.audio.setMood('caught');
     V.root.visible = true; V.go = null; V.pos.set(0, 0, -6.3); V.root.rotation.y = 0; V.setPose('offer'); V.setFace('sly'); V.lookOverride = undefined;
     m.go = null; m.pos.set(0, 0, -3.9); l.pos.set(-.85, 0, -3.6); p.pos.set(.85, 0, -3.5); l.stay = p.stay = true; for (const k of G.party) G.face(k, 0, -6.3);
     cam.cut([2.7, 1.8, -2], [0, 1.5, -5.8], 50); cam.move([2.2, 1.7, -2.6], [0, 1.6, -6], 6, 46);
-    await G.say(T.offers[n]);
-    if (!F.saidNo) { G.flag('saidNo'); await G.say(T.braveNo); G.brave(); }
-    // the way out is different each time
-    if (n === 0) for (;;) { const i = await ui.choice(T.escWordAsk, ['CONSPICUOUS', 'PUNCTUAL', 'CONTRABAND'], 'Louis has an idea'); if (i === 1) { G.audio.right(); break; } G.audio.wrong(); await G.say(T.escWordWrong); }
-    if (n === 1) p.setPose('cheer');
-    await G.say(T.escapes[n]);
+    if (first) {                                   // the first visit is the whole scene...
+      await G.say(T.offers[0]);
+      if (!F.saidNo) { G.flag('saidNo'); await G.say(T.braveNo); G.brave(); }
+      for (;;) { const i = await ui.choice(T.escWordAsk, ['CONSPICUOUS', 'PUNCTUAL', 'CONTRABAND'], 'Louis has an idea'); if (i === 1) { G.audio.right(); break; } G.audio.wrong(); await G.say(T.escWordWrong); }
+      await G.say(T.escapes[0]);
+    } else {                                       // ...after that, one new line and straight to the escape
+      await G.say(T.officeAgain[(S.caught - 2) % T.officeAgain.length]);
+      p.setPose('cheer'); await G.say(T.officeAgainEsc);
+    }
     p.setPose(null); V.setPose('clasp'); V.lookOverride = null;
     await G.walk(V, 1.7, -7.1, 2.6); await G.walk(V, 1.0, -8.2, 2.6, [1.0, -12]);
     l.stay = p.stay = false; cam.release(); ui.cine(false);
@@ -509,7 +528,10 @@ export async function showComplete(G) {
   S.done = true; G.clue('mystery2'); G.save(); G.lock++;
   document.body.classList.remove('talk', 'spotting'); ui.cine(false); ui.hud(false);
   G.audio.setMood('complete'); G.audio.womp();
-  await ui.complete(S, Math.max(1, Math.round(S.t / 60)), { c: T.complete, clue: 'mystery2', extra: `<div><b>${S.feathers.length}/10</b>crow feathers</div>` });
+  try { localStorage.setItem('tt-ch3', '1'); } catch { /* private browsing */ }        // Chapter Three is now on the title screen
+  const r = await ui.complete(S, Math.max(1, Math.round(S.t / 60)), { c: T.complete, clue: 'mystery2', extra: `<div><b>${S.feathers.length}/10</b>crow feathers</div>`, next: true, nextLabel: 'On to Chapter Three' });
+  if (r === 'next') { G.lock = 0; await G.nextChapter(3); }                 // (Chapter Three's fresh save copies this notebook first)
   try { localStorage.removeItem('tt-save-ch2'); } catch { /* nothing to clear */ }
+  if (r === 'next') return;
   location.reload();
 }

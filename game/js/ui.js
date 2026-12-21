@@ -1,6 +1,10 @@
 // ui.js — everything that is HTML: dialogue, HUD, buttons, the notebook, the inventing bench and the puzzles.
 import { WORDS, WORD_ORDER, CLUES, GADGETS, JUNK, JUNK_ICON, NAMES, T, shift } from './story.js';
+import { clean, voiceId, recorded } from './voice.js';
 import { WORDS2 } from './story2.js';
+import { WORDS3 } from './story3.js';
+import { WORDS4 } from './story4.js';
+import { WORDS5 } from './story5.js';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -9,27 +13,30 @@ const tap = (el, fn) => el.addEventListener('click', e => { e.stopPropagation();
 export class UI {
   constructor(audio) {
     this.audio = audio; this.faces = {}; this.thumbs = {}; this.handlers = {}; this.talking = false; this.panelOpen = false; this.bubbles = []; this.chapter = 1;
-    for (const [id, name] of [['btnAction', 'action'], ['btnLouis', 'louis'], ['btnPresley', 'presley'], ['btnInvent', 'invent'], ['btnSqueak', 'squeak'], ['btnVanish', 'vanish'], ['btnHeart', 'heart'], ['btnBook', 'book'], ['btnMute', 'mute']])
+    for (const [id, name] of [['btnAction', 'action'], ['btnLouis', 'louis'], ['btnPresley', 'presley'], ['btnInvent', 'invent'], ['btnSqueak', 'squeak'], ['btnVanish', 'vanish'], ['btnHeart', 'heart'], ['btnBook', 'book'], ['btnMute', 'mute'], ['btnClue', 'clue']])
       tap($(id), () => { this.audio.tap(); this.handlers[name]?.(); });
     tap($('toast'), () => $('toast').classList.remove('on'));
     // read-aloud narration with the iPad's built-in voices; choice remembered on the device
     this.voiceOn = localStorage.getItem('tt-voice') !== '0';
     const vb = $('btnVoice'), label = () => { vb.innerHTML = this.voiceOn ? 'Voice<br>on' : 'Voice<br>off'; };
     label();
-    tap(vb, () => { this.audio.tap(); this.voiceOn = !this.voiceOn; try { localStorage.setItem('tt-voice', this.voiceOn ? '1' : '0'); } catch { /* private browsing */ } label(); if (!this.voiceOn) speechSynthesis?.cancel(); });
-    this.btn = { action: $('btnAction'), louis: $('btnLouis'), presley: $('btnPresley'), invent: $('btnInvent'), squeak: $('btnSqueak'), vanish: $('btnVanish'), heart: $('btnHeart'), book: $('btnBook'), mute: $('btnMute') };
+    tap(vb, () => { this.audio.tap(); this.voiceOn = !this.voiceOn; try { localStorage.setItem('tt-voice', this.voiceOn ? '1' : '0'); } catch { /* private browsing */ } label(); if (!this.voiceOn) this.stopVoice(); });
+    this.btn = { action: $('btnAction'), louis: $('btnLouis'), presley: $('btnPresley'), invent: $('btnInvent'), squeak: $('btnSqueak'), vanish: $('btnVanish'), heart: $('btnHeart'), book: $('btnBook'), mute: $('btnMute'), clue: $('btnClue') };
   }
   on(name, fn) { this.handlers[name] = fn; }
 
   // ----- title / fades / film bars -----
   setLoad(k) { $('loadfill').style.width = (k * 100 | 0) + '%'; }
-  // info: { hasSave (Chapter 1), unlocked (Chapter 2 can be chosen), ch2Save }
-  title({ hasSave, unlocked, ch2Save }) {
+  // info: { hasSave (Chapter 1), unlocked (Chapter 2 can be chosen), ch2Save, ch3 (Chapter 3 can be chosen), ch3Save }
+  title({ hasSave, unlocked, ch2Save, ch3, ch3Save, ch4, ch4Save, ch5, ch5Save }) {
     $('loadbar').hidden = true; $('titleBtns').hidden = false; $('btnContinue').hidden = !hasSave; $('btnCh2').hidden = !unlocked; $('btnCh2New').hidden = !ch2Save;
-    $('btnNew').textContent = unlocked ? 'Start Chapter One again' : hasSave ? 'Start again' : 'Begin, if you must'; $('loadmsg').textContent = hasSave || ch2Save ? 'Your place has been kept. Unfortunately.' : 'Best played with the sound on.';
+    $('btnCh3').hidden = !ch3; $('btnCh3New').hidden = !ch3Save; $('btnCh3').textContent = ch3Save ? 'Chapter Three: carry on' : 'Chapter Three: The Serpentarium';
+    $('btnCh4').hidden = !ch4; $('btnCh4New').hidden = !ch4Save; $('btnCh4').textContent = ch4Save ? 'Chapter Four: carry on' : 'Chapter Four: Wailing Window House';
+    $('btnCh5').hidden = !ch5; $('btnCh5New').hidden = !ch5Save; $('btnCh5').textContent = ch5Save ? 'Chapter Five: carry on' : 'Chapter Five: The Clockwork Works';
+    $('btnNew').textContent = unlocked ? 'Start Chapter One again' : hasSave ? 'Start again' : 'Begin, if you must'; $('loadmsg').textContent = hasSave || ch2Save || ch3Save || ch4Save || ch5Save ? 'Your place has been kept. Unfortunately.' : 'Best played with the sound on.';
     if (unlocked) { $('btnCh2').textContent = ch2Save ? 'Chapter Two: carry on' : 'Chapter Two: Grimstone Grammar'; $('btnContinue').textContent = 'Chapter One: St. Shiver\u2019s'; }
     // iOS only lets sound start inside a tap, so the audio begins right here in the handler
-    return new Promise(res => { for (const [id, mode] of [['btnNew', 'new'], ['btnContinue', 'continue'], ['btnCh2', 'ch2'], ['btnCh2New', 'ch2new']]) tap($(id), () => { this.audio.start(); this.speak(''); res(mode); }); });
+    return new Promise(res => { for (const [id, mode] of [['btnNew', 'new'], ['btnContinue', 'continue'], ['btnCh2', 'ch2'], ['btnCh2New', 'ch2new'], ['btnCh3', 'ch3'], ['btnCh3New', 'ch3new'], ['btnCh4', 'ch4'], ['btnCh4New', 'ch4new'], ['btnCh5', 'ch5'], ['btnCh5New', 'ch5new']]) tap($(id), () => { this.audio.start(); this.speak(''); res(mode); }); });
   }
   hideTitle() { $('title').style.display = 'none'; }
   fade(dark, ms = 450) { const f = $('fade'); f.style.transitionDuration = ms + 'ms'; f.style.opacity = dark ? 1 : 0; return wait(ms + 30); }
@@ -71,25 +78,45 @@ export class UI {
       await new Promise(res => { this._adv = res; const h = e => { e.stopPropagation(); d.removeEventListener('click', h); res(); }; d.addEventListener('click', h); this._advOff = () => d.removeEventListener('click', h); });
       this._advOff?.();
     }
-    window.speechSynthesis?.cancel(); d.classList.remove('on'); this.talking = false; this._adv = null; document.body.classList.remove('talk'); this.onLine?.(null);
+    this.stopVoice(); d.classList.remove('on'); this.talking = false; this._adv = null; document.body.classList.remove('talk'); this.onLine?.(null);
   }
   advance() { this._adv?.(); }
 
   // ----- read-aloud voice (Web Speech API, built into Safari; iOS needs the first call inside a tap) -----
   speak(html, who = 'N') {
+    this.stopVoice();
     const s = window.speechSynthesis; if (!s) return;
-    s.cancel();
     if (!this.voiceOn && html) return;
-    const text = html.replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, ' ').trim();
+    const text = clean(html);
+    if (text && recorded(who, text)) { this.playRecording(voiceId(who, text), () => this.speakSynth(text, who)); return; }
+    this.speakSynth(text, who);
+  }
+  stopVoice() { window.speechSynthesis?.cancel(); try { this._vsrc?.stop(); } catch { /* already finished */ } this._vsrc = null; this._vtok = (this._vtok || 0) + 1; }
+  // recorded narration plays through the game's audio context, which iOS has already unlocked on the title tap
+  async playRecording(id, fallback) {
+    const ctx = this.audio.ctx, tok = this._vtok;
+    if (!ctx) return fallback();
+    try {
+      const buf = await ctx.decodeAudioData(await (await fetch(`voice/${id}.mp3`)).arrayBuffer());
+      if (tok !== this._vtok) return;                // the player tapped on before it loaded
+      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(); this._vsrc = src;
+    } catch { if (tok === this._vtok) fallback(); }
+  }
+  speakSynth(text, who) {
+    const s = window.speechSynthesis; if (!s) return;
     const u = new SpeechSynthesisUtterance(text);
     const vs = s.getVoices(), find = f => vs.find(f);
     const v = find(x => /daniel|uk english male/i.test(x.name)) || find(x => x.lang === 'en-GB') || find(x => x.lang?.startsWith('en'));
     if (v) u.voice = v; u.lang = v?.lang || 'en-GB';
-    // [pitch, rate] per speaker: gloomy narrator, kids higher, villain low  ponytail: tuned by ear on the Mac only
-    const P = { N: [.6, .8], M: [1.15, 1], L: [1.3, 1.05], P: [1.8, 1.1], H: [.7, .9], V: [.5, .85], R: [.75, .95], W: [.95, .9] }[who] || [.6, .8];
+    // [pitch, rate] per speaker. The narrator speaks normally (playtest: low and slow was annoying); the others differ only a little.
+    // ponytail: tuned by ear on the Mac only; a recorded human voice is the better long-term fix
+    const P = { N: [1, 1], M: [1.1, 1.02], L: [1.15, 1.04], P: [1.35, 1.06], H: [.9, .98], V: [.85, .96], R: [.9, .98], W: [1, .98] }[who] || this.voices?.[who] || [1, 1];
     u.pitch = P[0]; u.rate = P[1]; u.volume = text ? 1 : 0;
     s.speak(u);
   }                                     // keyboard / automated play
+
+  // ----- Presley's Courageous Clue bubble (game.js places it over her head) -----
+  clue(html) { const b = this.clueEl ||= Object.assign(document.createElement('div'), { className: 'bubble clue' }); if (!b.parentNode) document.body.append(b); if (html) b.innerHTML = html; b.style.display = html ? 'block' : 'none'; return b; }
 
   // ----- thought bubbles -----
   bubble(i) { while (this.bubbles.length <= i) { const b = document.createElement('div'); b.className = 'bubble'; document.body.append(b); this.bubbles.push(b); } return this.bubbles[i]; }
@@ -212,11 +239,12 @@ export class UI {
   }
   // o (Chapter 2 onwards): { c: title/sub/sign, clue, extra: html for one more statistic, next: show "On to Chapter Two" }
   complete(S, mins, o = {}) {
-    const c = o.c || T.complete, two = this.chapter > 1, mine = w => two === (w in WORDS2), words = WORD_ORDER.filter(mine);
+    const c = o.c || T.complete, ch = this.chapter, mine = w => (w in WORDS5 ? 5 : w in WORDS4 ? 4 : w in WORDS3 ? 3 : w in WORDS2 ? 2 : 1) === ch, words = WORD_ORDER.filter(mine);
+    const gs = Object.entries(GADGETS).filter(([, g]) => (g.ch || 1) === ch), made = gs.filter(([k]) => S.gadgets.includes(k)).length;
     $('cTitle').textContent = c.title; $('cSub').textContent = c.sub; $('cSign').textContent = c.sign;
-    $('cStats').innerHTML = `<div><b>${S.words.filter(mine).length}/${words.length}</b>big words</div><div><b>${S.gadgets.length}/3</b>inventions</div><div><b>${S.clues.length}</b>clues</div>${o.extra || ''}<div><b>${mins}</b>minutes of gloom</div>`;
+    $('cStats').innerHTML = `<div><b>${S.words.filter(mine).length}/${words.length}</b>big words</div><div><b>${made}/${gs.length}</b>inventions</div><div><b>${S.clues.length}</b>clues</div>${o.extra || ''}<div><b>${mins}</b>minutes of gloom</div>`;
     $('cClue').innerHTML = `New in the notebook &mdash; ${CLUES[o.clue || 'mystery'][1]}`;
-    $('btnNext').hidden = !o.next; $('complete').style.display = 'flex';
+    $('btnNext').hidden = !o.next; $('btnNext').textContent = o.nextLabel || 'On to Chapter Two'; $('complete').style.display = 'flex';
     return new Promise(res => { tap($('btnAgain'), () => res('again')); tap($('btnNext'), () => { this.audio.start(); res('next'); }); tap($('btnCBook'), () => this.book(S, 'clues')); });
   }
   hideComplete() { $('complete').style.display = 'none'; }

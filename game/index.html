@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-build="5">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -24,15 +24,21 @@
 
 <div id="title">
   <div class="tframe">
-    <div class="small">a gloomy adventure in four chapters</div>
+    <div class="small">a gloomy adventure in eight chapters &middot; version 5 (chapters 1 to 5)</div>
     <h1>The Tedious Times</h1>
     <h2>Chapter One &middot; St. Shiver&rsquo;s Infirmary</h2>
     <div id="loadbar"><div id="loadfill"></div></div>
     <div id="titleBtns" hidden>
+      <button class="tbtn" id="btnCh5" hidden>Chapter Five</button>
+      <button class="tbtn" id="btnCh4" hidden>Chapter Four</button>
+      <button class="tbtn" id="btnCh3" hidden>Chapter Three</button>
       <button class="tbtn" id="btnCh2" hidden>Chapter Two</button>
       <button class="tbtn" id="btnContinue" hidden>Carry on</button>
       <button class="tbtn" id="btnNew">Begin, if you must</button>
       <button class="tbtn" id="btnCh2New" hidden>Start Chapter Two again</button>
+      <button class="tbtn" id="btnCh3New" hidden>Start Chapter Three again</button>
+      <button class="tbtn" id="btnCh4New" hidden>Start Chapter Four again</button>
+      <button class="tbtn" id="btnCh5New" hidden>Start Chapter Five again</button>
     </div>
     <div class="small" id="loadmsg">Sweeping up the cobwebs&hellip;</div>
   </div>
@@ -68,6 +74,7 @@
   <button class="btn" id="btnVanish" hidden><span class="big">&#10024;</span>Vanish</button>
   <button class="btn" id="btnSqueak" hidden><span class="big">&#128045;</span>Squeak!</button>
   <button class="btn" id="btnInvent">Invent</button>
+  <button class="btn" id="btnClue"><span class="big">&#128161;</span>Clue</button>
   <button class="btn" id="btnPresley">Presley<small>read minds</small></button>
   <button class="btn" id="btnLouis">Louis<small>read it</small></button>
   <button class="btn act" id="btnAction" hidden></button>

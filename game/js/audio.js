@@ -183,6 +183,62 @@ export class Audio {
       mel(sec, BT, (m, tt, d) => { this.organ(m, tt, d * .95, .08); this.acc(m + 12, tt, d * .9, .02); });
       return 3 * BT;
     }
+    if (mood === 'glass') {                                   // the Serpentarium by day: the waltz on glass bells and a plucked bass, water dripping
+      const BT = 60 / 92, sec = L % 4 === 2 ? B : A, [bass, chord] = sec[i];
+      this.note('triangle', bass, t, BT * .5, .4, 600); this.note('triangle', bass + 12, t + 2 * BT, BT * .3, .15, 700);
+      for (const m of chord) this.note('sine', m + 12, t + BT, BT * 1.6, .03, 3000, { attack: .2 });
+      mel(sec, BT, (m, tt, d) => { this.box(m, tt, d, .1); if (L % 2) this.glass(m - 12, tt, d * 1.2, .04); });
+      if (rnd() < .5) this.tone(t + rnd() * 3 * BT, .12, { f: 1800 + rnd() * 900, f2: 900, gain: .03, out: this.music });          // drip
+      return 3 * BT;
+    }
+    if (mood === 'glassnight') {                              // the Serpentarium at night: slow glass harmonica, a frog keeping time, star-lizard twinkles
+      const BT = 60 / 66, sec = L % 2 ? B : A, [bass] = sec[i];
+      this.note('sine', bass, t, BT * 2.8, .22, 400, { attack: .4, hold: true });
+      this.tone(t + 2 * BT, .18, { type: 'triangle', f: 110, f2: 70, gain: .08, out: this.music });                                  // gloop
+      if (i % 2 === 0 || L % 3 === 2) mel(sec, BT, (m, tt, d) => this.glass(m, tt, d * 1.4, .06));
+      for (let k = 0; k < 3; k++) if (rnd() < .4) this.tone(t + rnd() * 3 * BT, .25, { f: 2400 + rnd() * 1600, gain: .015, out: this.music });
+      return 3 * BT;
+    }
+    if (mood === 'sea') {                                     // the lighthouse by day: the waltz on a wheezy concertina, rocking like a boat, with a bell buoy
+      const BT = 60 / 84, sec = L % 4 === 2 ? B : A, [bass, chord] = sec[i];
+      this.note('triangle', bass, t, BT * 1.4, .4, 500); this.note('triangle', bass + 7, t + 2 * BT, BT * .8, .22, 500);
+      for (const m of chord) this.note('sawtooth', m, t + BT, BT * 1.7, .012, 900, { attack: .25 });
+      mel(sec, BT, (m, tt, d) => { this.acc(m, tt, d * 1.05, .045); if (L % 2) this.acc(m - 12, tt, d, .02); });
+      if (i % 4 === 3) this.note('sine', 81, t + 2 * BT, BT * 2, .05, 4000, { attack: .005 });                                            // bell buoy
+      this.noise(t, 3 * BT, { type: 'lowpass', f: 300, f2: 700, gain: .05, attack: BT, out: this.music });                               // a wave, every bar
+      return 3 * BT;
+    }
+    if (mood === 'seanight') {                                // night on the rocks: a far-off foghorn under the tune, played on glass, very slowly
+      const BT = 60 / 60, sec = L % 2 ? B : A, [bass] = sec[i];
+      if (i % 4 === 0) { this.note('sawtooth', bass - 12, t, BT * 5, .09, 220, { attack: 1.2, hold: true }); this.note('sine', bass, t, BT * 5, .12, 300, { attack: 1.5, hold: true }); }
+      if (i % 2 === 0 || L % 3 === 2) mel(sec, BT, (m, tt, d) => this.glass(eerie(m), tt, d * 1.5, .055));
+      this.noise(t + BT, 2 * BT, { type: 'lowpass', f: 250, f2: 600, gain: .06, attack: BT, out: this.music });
+      if (i === 6) this.note('sine', 81, t, BT * 3, .035, 4000, { attack: .005 });
+      return 3 * BT;
+    }
+    if (mood === 'seacosy') {                                 // the cottage: the same tune in a major key on a music box, with a kettle about to boil
+      const BT = 60 / 96, sec = L % 4 === 2 ? B : A, [bass, chord] = sec[i];
+      this.note('triangle', major(bass), t, BT * .8, .3, 700);
+      for (const b of [1, 2]) for (const m of chord) this.note('sine', major(m), t + b * BT, BT * .4, .03, 2000);
+      mel(sec, BT, (m, tt, d) => this.box(major(m), tt, d, .11));
+      if (i === 7) this.tone(t, BT * 2.5, { f: 1900, f2: 2300, gain: .012, attack: BT, out: this.music });
+      return 3 * BT;
+    }
+    if (mood === 'toys') {                                    // Little Mainspring by day: the waltz on a music box, with a clockwork tick-tock under it
+      const BT = 60 / 100, sec = L % 4 === 2 ? B : A, [bass, chord] = sec[i];
+      this.note('triangle', bass, t, BT * .7, .3, 600);
+      for (const b of [1, 2]) for (const m of chord) this.note('triangle', m, t + b * BT, BT * .25, .025, 1800);
+      mel(sec, BT, (m, tt, d) => this.box(m, tt, d, L % 2 ? .1 : .08));
+      for (const b of [0, 1, 2]) this.noise(t + b * BT, .02, { type: 'bandpass', f: b ? 2600 : 1900, q: 8, gain: .05, out: this.music });
+      return 3 * BT;
+    }
+    if (mood === 'toynight') {                                // the factory at night: the music box running down, wrong notes, a big slow tick
+      const BT = 60 / 64, sec = L % 2 ? B : A, [bass] = sec[i];
+      if (i % 2 === 0) this.note('sine', bass - 12, t, BT * 3, .14, 300, { attack: .6, hold: true });
+      if (i % 2 === 0 || L % 3 === 2) mel(sec, BT, (m, tt, d) => this.box(eerie(m), tt, d * 1.3, .07));
+      for (const b of [0, 1.5]) this.noise(t + b * BT, .03, { type: 'bandpass', f: b ? 1500 : 1100, q: 6, gain: .06, out: this.music });
+      return 3 * BT;
+    }
     return .5;                                                // 'silence'
   }
 
@@ -224,11 +280,19 @@ export class Audio {
   sting() { if (!this.ok) return; const t = this.now; for (const m of [38, 45, 50, 53, 56]) this.note('sawtooth', m, t, 1.6, .09, 1400, { out: this.sfx, hold: true }); this.tone(t, .5, { f: 90, f2: 40, gain: .7 }); this.noise(t, .5, { f: 3000, f2: 300, gain: .25 }); }
   slide() { if (!this.ok) return; this.tone(this.now, .45, { f: 900, f2: 160, gain: .14 }); this.noise(this.now + .42, .2, { f: 400, gain: .4 }); }
   womp() { if (!this.ok) return; const t = this.now; [58, 57, 56].forEach((m, i) => this.note('sawtooth', m, t + i * .42, .38, .07, 900, { out: this.sfx, hold: true })); this.note('sawtooth', 55, t + 1.26, 1.2, .07, 900, { out: this.sfx, hold: true, vib: 30 }); }
+  notice() { if (!this.ok) return; const t = this.now; this.tone(t, .22, { type: 'triangle', f: 330, f2: 520, gain: .16 }); this.tone(t + .2, .3, { type: 'triangle', f: 520, f2: 700, gain: .13 }); }   // "hm?"
   caw(n = 2) { if (!this.ok) return; const t = this.now; for (let i = 0; i < n; i++) { this.note('sawtooth', 62 - i, t + i * .28, .2, .1, 1400, { out: this.sfx, vib: 60, attack: .01 }); this.noise(t + i * .28, .2, { type: 'bandpass', f: 1500, q: 2, gain: .16 }); } }
   bell(g = .3) { if (!this.ok) return; const t = this.now; for (const [f, a] of [[196, 1], [392, .5], [587, .35], [830, .2]]) this.tone(t, 2.6, { f, gain: g * a }); this.noise(t, .05, { f: 2000, gain: .2 }); }
   piano(m) { if (!this.ok) return; const t = this.now; this.note('triangle', m, t, 1.2, .3, 3000, { out: this.sfx, attack: .005 }); this.note('sine', m + 12, t, .6, .08, 5000, { out: this.sfx, attack: .005 }); }
   twang() { if (!this.ok) return; const t = this.now; this.tone(t, .3, { type: 'triangle', f: 320, f2: 90, gain: .3 }); this.noise(t + .02, .08, { type: 'highpass', f: 3000, gain: .1 }); }
   flap(n = 6) { if (!this.ok) return; const t = this.now; for (let i = 0; i < n; i++) this.noise(t + i * .09 + rnd() * .03, .07, { type: 'bandpass', f: 500 + rnd() * 500, q: 1, gain: .2 }); }
+  hiss() { if (!this.ok) return; this.noise(this.now, 1.2, { type: 'highpass', f: 3500, gain: .1, attack: .08 }); }
+  bang() { if (!this.ok) return; const t = this.now; this.tone(t, .25, { f: 110, f2: 60, gain: .35 }); this.noise(t, .12, { f: 900, gain: .3 }); }
+  pop() { if (!this.ok) return; const t = this.now; this.noise(t, .06, { type: 'highpass', f: 1200, gain: .5 }); this.tone(t, .05, { f: 300, f2: 120, gain: .2 }); }
+  backwards() { if (!this.ok) return; let t = this.now; const n = A.flatMap(r => r[2]).filter(x => x[0] !== null).reverse(); for (const [m, b] of n.slice(0, 14)) { this.note('triangle', m + 12, t, b * .35, .12, 6000, { attack: .25, hold: true }); t += b * .3; } }
+  tick(g = 1) { if (!this.ok) return; const t = this.now; this.noise(t, .025, { type: 'bandpass', f: 2600, q: 6, gain: .5 * g }); this.tone(t, .03, { type: 'square', f: 900, gain: .08 * g }); this.noise(t + .27, .02, { type: 'bandpass', f: 1900, q: 6, gain: .3 * g }); }
+  splash() { if (!this.ok) return; const t = this.now; this.noise(t, .6, { type: 'bandpass', f: 1400, f2: 300, q: .7, gain: .5 }); this.noise(t + .1, .9, { type: 'highpass', f: 3000, gain: .15, attack: .1 }); }
+  wail(g = 1) { if (!this.ok) return; const t = this.now; for (const [f, d] of [[340, 0], [427, .35]]) { this.tone(t + d, 2.6, { f, f2: f * .78, gain: .07 * g, attack: .7 }); this.tone(t + d, 2.6, { f: f * 1.01, f2: f * .8, gain: .05 * g, attack: .9 }); } }
   talk(who) {                                                // little wordless "speaking" blips, one voice per character
     if (!this.ok || who === 'N') return; const t = this.now, base = { M: 74, L: 69, P: 86, H: 50, V: 45, R: 52, W: 64 }[who] || 60, type = who === 'P' ? 'sine' : who === 'H' || who === 'V' || who === 'R' ? 'sawtooth' : who === 'W' ? 'square' : 'triangle';
     for (let i = 0; i < 5; i++) this.note(type, base + [0, 3, -2, 5, 2][(rnd() * 5) | 0], t + i * .075, .06, who === 'P' ? .08 : .05, who === 'H' || who === 'V' ? 700 : 2500, { out: this.sfx, hold: true, attack: .008 });

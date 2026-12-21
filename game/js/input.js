@@ -31,7 +31,9 @@ export class Input {
     addEventListener('keydown', e => { if (!e.repeat) this.onKey?.(e.code); this.keys[e.code] = true; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
     addEventListener('keyup', e => { this.keys[e.code] = false; });
     addEventListener('blur', () => { this.keys = {}; });
-    for (const ev of ['gesturestart', 'gesturechange', 'contextmenu']) addEventListener(ev, e => e.preventDefault());
+    // no page zoom of any kind: pinch (iPad), double-tap, and trackpad pinch on a Mac (arrives as ctrl+wheel)
+    for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'dblclick']) addEventListener(ev, e => e.preventDefault(), { passive: false });
+    addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
     document.addEventListener('touchmove', e => { if (!e.target.closest?.('#panelBox')) e.preventDefault(); }, { passive: false });
   }
   move() {                                                   // x: right, y: back (toward the camera)

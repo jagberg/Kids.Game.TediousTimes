@@ -55,6 +55,26 @@ process.on('uncaughtException', async e => { console.log('FAILED:', e.message); 
 
 // --- arrival: the Headmistress, the Principal, and off to class ---
 await area('gallery'); await flag('__tt.game.S.flags.patrol', 'the arrival scene'); await idle();
+// --- fair play: with his eyesight ON, he must NOT catch you from behind (playtest: "he caught me when his back was turned") ---
+log(await ev(`(async () => {
+  const G = __tt.game, V = G.villain, m = G.malina, P = G.pat, raf = () => new Promise(r => requestAnimationFrame(r));
+  const hold = async (ms, at, what) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { at(); await raf(); if (G.ui.talking || G.area.id !== 'gallery' || P.eyes.k > 0) throw new Error('caught from behind: ' + what); } };
+  G.noSee = false; P.lure = null; P.grace = -1; P.pause = 0; P.to = -41; V.pos.set(.2, 0, -12); V.root.rotation.y = Math.PI;
+  await hold(2500, () => m.pos.set(V.pos.x + 1.3, 0, V.pos.z + 1.0), 'right beside him, a step behind');
+  await hold(4000, () => m.pos.set(V.pos.x, 0, V.pos.z + 3.5), 'following 3.5 m behind');
+  await hold(2500, () => m.pos.set(V.pos.x - 2.0, 0, V.pos.z + 5), 'behind and to one side');
+  // and the other way round: face to face he notices, the warning fills, and only then is she caught
+  V.pos.set(.2, 0, -12); V.root.rotation.y = Math.PI; P.to = -41; m.pos.set(.2, 0, -16);
+  const t0 = performance.now(); let warned = 0;
+  while (!G.ui.talking) { await raf(); if (P.eyes.k > 0 && !warned) warned = performance.now() - t0; if (performance.now() - t0 > 8000) throw new Error('never noticed her right in front of him'); }
+  const caught = performance.now() - t0; G.noSee = true;
+  if (caught - warned < 900) throw new Error('caught with too little warning: ' + (caught - warned).toFixed(0) + ' ms');
+  return 'fair play: not caught from behind; face to face, warning ' + ((caught - warned) / 1000).toFixed(1) + ' s before being caught';
+})()`));
+await page.waitFor(`__tt.game.area?.id === 'office'`, 60000, 'sent to the office'); await ev(`(window.__area = 'office', 0)`);
+await click('[data-i="0"]'); await sleep(600); await click('[data-i="1"]'); await idle();          // first visit: the whole scene and the word puzzle
+await flag('__tt.game.office.t > 0', 'his back is turned', 20000);
+await door([[0, -1.2]], 'landing'); await door([[0, -4], [1.55, -4]], 'gallery');
 await door([[0, -4], [0, -7], [2.05, -7]], 'classroom');
 await go([[0, -9], [1.6, -9.3]], 1.0); await idle();                              // the ruler
 await go([[-4.2, -9.6]], 1.0); await idle();                                       // a feather
@@ -80,10 +100,9 @@ await go([[0, -31], [0, -11], [-2.45, -11]], .35);
 await flag('__tt.game.hid', 'hidden in the niche', 5000); await shot('hiding');
 await ev(`(() => { const G = __tt.game; G.noSee = false; G.villain.pos.z = -19; G.pat.to = -4; G.pat.lure = null; })()`);   // bring him along sooner; the rest is the real thing
 await flag(`__tt.game.S.proof.includes('badge')`, 'the badge in the mirror', 40000); await idle(); log('badge read', await ev('__state()'));
-await ev(`__go([[0, -11], [0, __tt.game.villain.pos.z]], 1.2).catch(() => 0)`);                 // walk straight at him
+await ev(`(() => { const G = __tt.game, V = G.villain; G.pat.lure = null; G.pat.to = -4; V.pos.set(.2, 0, -20); V.root.rotation.y = 0; G.malina.pos.set(.2, 0, -16); })()`);   // stand right in front of him
 await page.waitFor(`__tt.game.area?.id === 'office'`, 60000, 'sent to the office'); await ev(`(window.__area = 'office', 0)`); log('caught', await ev('__state()'));
-await click('[data-i="0"]'); await sleep(600); await click('[data-i="1"]'); await idle();     // wrong word, then PUNCTUAL
-await flag('__tt.game.office.t > 0', 'his back is turned', 20000);
+await idle(); await flag('__tt.game.office.t > 0', 'his back is turned (second visit: one line, no puzzle)', 20000);
 await go([[-3.0, -4.6], [-3.1, -6.2]]); await act('Take the tower key'); await idle();
 await go([[-2, -4.4], [0, -4.4]]); await act('Read the contract'); await idle();
 await go([[3.0, -4.5]], 1.0); await idle();
