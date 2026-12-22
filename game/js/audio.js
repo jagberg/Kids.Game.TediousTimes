@@ -71,6 +71,7 @@ const sunny = m => m === null ? null : m + ({ 10: 1, 3: 1 }[m % 12] || 0);      
 const major = m => m === null ? null : m + ({ 5: 1, 10: 1, 0: 1 }[m % 12] || 0);       // D minor -> D major (for the lift)
 const eerie = m => m === null ? null : m - ({ 9: 1, 4: 1 }[m % 12] || 0);              // flatten the fifths: nothing sits right
 
+export const MOODS = {};                                      // mood name => function (t, bar 0-7, loop), with this = the Audio
 export class Audio {
   constructor() { this.ctx = null; this.muted = false; this.mood = null; this.pending = null; this.bar = 0; this.loop = 0; this.barTime = 0; this.stepN = 0; }
   start() {
@@ -135,6 +136,7 @@ export class Audio {
   playBar(mood, t) {
     const i = this.bar, L = this.loop;
     const mel = (sec, BT, fn) => { let tt = t; for (const [m, beats] of sec[i][2]) { if (m !== null) fn(m, tt, beats * BT); tt += beats * BT; } };
+    if (MOODS[mood]) return MOODS[mood].call(this, t, i, L);     // a bonus chapter's own tune: returns how long the bar lasts
     if (mood === 'waltz') {                                   // the corridor: accordion, then music box, then the answer
       const BT = 60 / 104, sec = L % 4 === 2 ? B : A, [bass, chord] = sec[i];
       this.note('triangle', bass, t, BT * .9, .45, 700);

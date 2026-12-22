@@ -18,12 +18,15 @@ import { BUILD6, CEIL6 } from './areas6.js';
 import * as ch7 from './chapter7.js';
 import { BUILD7, CEIL7 } from './areas7.js';
 import { FloorTrail } from './trail.js';
+import * as b1 from './bonus1.js';
+import * as b2 from './bonus2.js';
+import * as b3 from './bonus3.js';
 import { BUILD2, CEIL2 } from './areas2.js';
 import { makeVane } from './characters.js';
 
 // Each chapter keeps its own save, so starting Chapter Two never touches the Chapter One save (same format as ever).
 import { SAVE_VER, restore } from './save.js';
-const SAVE_KEYS = { 1: 'tt-save-v1', 2: 'tt-save-ch2', 3: 'tt-save-ch3', 4: 'tt-save-ch4', 5: 'tt-save-ch5', 6: 'tt-save-ch6', 7: 'tt-save-ch7' }, MIND_KEY = 'tt-mind', CHAPTERS = { 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5, 6: ch6, 7: ch7 };
+const SAVE_KEYS = { 1: 'tt-save-v1', 2: 'tt-save-ch2', 3: 'tt-save-ch3', 4: 'tt-save-ch4', 5: 'tt-save-ch5', 6: 'tt-save-ch6', 7: 'tt-save-ch7', 11: 'tt-save-b1', 12: 'tt-save-b2', 13: 'tt-save-b3' }, MIND_KEY = 'tt-mind', CHAPTERS = { 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5, 6: ch6, 7: ch7, 11: b1, 12: b2, 13: b3 }, BONUS = [11, 12, 13];      // a bonus chapter brings its own rooms (BUILD, CEIL), its last place (END) and its notebook tabs (TABS)
 const fresh = () => ({ v: 1, area: 'corridor', spawn: 'start', flags: {}, words: [], clues: [], junk: [], gadgets: [], heart: 0, t: 0, done: false });
 const BUILD = { corridor: () => buildCorridor(), ward: () => buildWard(), records: G => buildRecords(G.lift), floor13: G => buildFloor13(G.lift) };
 const CEIL = { corridor: () => 3.8, ward: () => 4.4, records: z => z < 1.3 ? 2.7 : z < 5 ? 3.0 : 3.6, floor13: z => z < 1.3 ? 2.7 : z < 9.4 ? 3.4 : z < 23.2 ? 4.2 : z < 24.6 ? 2.6 : 6 };
@@ -33,6 +36,7 @@ for (const k of Object.keys(BUILD4)) { BUILD[k] = BUILD4[k]; CEIL[k] = () => CEI
 for (const k of Object.keys(BUILD5)) { BUILD[k] = BUILD5[k]; CEIL[k] = () => CEIL5[k]; }
 for (const k of Object.keys(BUILD6)) { BUILD[k] = BUILD6[k]; CEIL[k] = () => CEIL6[k]; }
 for (const k of Object.keys(BUILD7)) { BUILD[k] = BUILD7[k]; CEIL[k] = () => CEIL7[k]; }
+for (const b of [b1, b2, b3]) for (const k of Object.keys(b.BUILD)) { BUILD[k] = b.BUILD[k]; CEIL[k] = typeof b.CEIL[k] === 'function' ? b.CEIL[k] : () => b.CEIL[k]; }
 const today = () => new Date().toDateString();
 const stored = n => { try { return JSON.parse(localStorage.getItem(SAVE_KEYS[n])); } catch { return null; } };
 
@@ -48,7 +52,7 @@ export class Game {
     const r = restore(stored(this.chapN), this.fresh(), SAVE_VER[this.chapN], id => !!BUILD[id]);
     this.restarted = r.restarted; return r.S;
   }
-  fresh() { const f = this.chapN === 7 ? ch7.fresh(stored(6)) : this.chapN === 6 ? ch6.fresh(stored(5)) : this.chapN === 5 ? ch5.fresh(stored(4)) : this.chapN === 4 ? ch4.fresh(stored(3)) : this.chapN === 3 ? ch3.fresh(stored(2)) : this.chapN === 2 ? ch2.fresh(stored(1)) : fresh(); f.v = SAVE_VER[this.chapN]; return f; }
+  fresh() { const f = this.chapN > 10 ? this.chap.fresh(stored(7) || stored(6) || stored(5)) : this.chapN === 7 ? ch7.fresh(stored(6)) : this.chapN === 6 ? ch6.fresh(stored(5)) : this.chapN === 5 ? ch5.fresh(stored(4)) : this.chapN === 4 ? ch4.fresh(stored(3)) : this.chapN === 3 ? ch3.fresh(stored(2)) : this.chapN === 2 ? ch2.fresh(stored(1)) : fresh(); f.v = SAVE_VER[this.chapN]; return f; }
   save() { try { localStorage.setItem(SAVE_KEYS[this.chapN], JSON.stringify(this.S)); localStorage.setItem('tt-last', this.chapN); } catch { /* private browsing: play on without saving */ } }
   hasSave() { const s = this.load(); return s.done || s.area !== 'corridor' || Object.keys(s.flags).length > 1; }
   flagOn(k) { try { return localStorage.getItem(k) === '1'; } catch { return false; } }
@@ -58,9 +62,9 @@ export class Game {
     const has = n => n === 1 ? this.hasSave() : !!stored(n), done = n => !!stored(n)?.done || (!has(n) && this.flagOn('tt-ch' + (n + 1)));
     const open = n => n === 1 || this.flagOn('tt-ch' + n) || !!stored(n) || done(n - 1) || (n === 6 && this.flagOn('tt-ch5') && !stored(5));      // (6: Chapter Five was finished before that flag existed)
     let last = 0; try { last = +localStorage.getItem('tt-last'); } catch { /* private browsing */ }
-    return { last, chapters: [1, 2, 3, 4, 5, 6, 7].map(n => ({ n, open: open(n), started: has(n), done: done(n) })) };
+    return { last, chapters: [1, 2, 3, 4, 5, 6, 7].map(n => ({ n, open: open(n), started: has(n), done: done(n) })).concat(BONUS.map(n => ({ n, open: this.flagOn('tt-ch7') || !!stored(7) || !!stored(n) || done(6), started: !!stored(n), done: !!stored(n)?.done }))) };
   }
-  setChapter(n) { this.chapN = n; this.chap = CHAPTERS[n]; this.ui.chapter = n; this.S = this.load(); if (n > 1) try { localStorage.setItem('tt-ch2', '1'); if (n > 2) localStorage.setItem('tt-ch3', '1'); if (n > 3) localStorage.setItem('tt-ch4', '1'); if (n > 4) localStorage.setItem('tt-ch5', '1'); if (n > 5) localStorage.setItem('tt-ch6', '1'); if (n > 6) localStorage.setItem('tt-ch7', '1'); } catch { /* private browsing */ } }
+  setChapter(n) { this.chapN = n; this.chap = CHAPTERS[n]; this.ui.chapter = n; this.ui.tabs = this.chap.TABS || []; this.S = this.load(); if (n > 1 && n < 10) try { localStorage.setItem('tt-ch2', '1'); if (n > 2) localStorage.setItem('tt-ch3', '1'); if (n > 3) localStorage.setItem('tt-ch4', '1'); if (n > 4) localStorage.setItem('tt-ch5', '1'); if (n > 5) localStorage.setItem('tt-ch6', '1'); if (n > 6) localStorage.setItem('tt-ch7', '1'); } catch { /* private browsing */ } }
   // from a "complete" screen, straight on into the next chapter
   async nextChapter(n = 2) {
     await this.ui.fade(true, 600); this.ui.hideComplete(); this.lock = 0;
@@ -144,9 +148,11 @@ export class Game {
     if (mode.startsWith('ch5')) this.setChapter(5);
     if (mode.startsWith('ch6')) this.setChapter(6);
     if (mode.startsWith('ch7')) this.setChapter(7);
+    for (const n of BONUS) if (mode.startsWith('ch' + n)) this.setChapter(n);
+    await this.chap.prepare?.(this);                                       // a bonus chapter loads its scans while the screen is dark
     if (mode === 'new' || mode.endsWith('new')) { this.S = this.fresh(); this.save(); }
     this.ui.hideTitle(); this.playing = true;
-    if (this.S.done) { this.setArea(...({ 1: ['floor13', 'lift'], 2: ['assembly', 'finale'], 3: ['shed', 'start'], 4: ['lhall', 'start'], 5: ['market', 'start'], 6: ['halt', 'end'], 7: ['station', 'street'] })[this.chapN]); return this.chap.showComplete(this); }
+    if (this.S.done) { this.setArea(...({ 1: ['floor13', 'lift'], 2: ['assembly', 'finale'], 3: ['shed', 'start'], 4: ['lhall', 'start'], 5: ['market', 'start'], 6: ['halt', 'end'], 7: ['station', 'street'] })[this.chapN] || this.chap.END); return this.chap.showComplete(this); }
     this.setArea(this.S.area, this.S.spawn);
     this.refreshHud(); this.ui.hud(true);
     if (this.restarted && !mode.endsWith('new')) { this.save(); this.ui.toast('This chapter has changed a great deal since you last played, so it begins again. Your big words have been kept.', 10000); }
@@ -415,6 +421,6 @@ export class Game {
     this.lift.update(dt);
     this.rig.update(m.pos.x, m.pos.z, dt);
     if (a.storm) this.rig.hemi.intensity = a.hemi[2] + (a.flash || 0) * 1.3;
-    cam.update(rdt, m.pos, (x, z) => this.blocked(x, z, .12, true) || !!a.camBlocked?.(x, z), a.ceil(m.pos.z), 1.25);
+    cam.update(rdt, m.pos, (x, z) => this.blocked(x, z, .12, true) || !!a.camBlocked?.(x, z), a.ceil(m.pos.z), this.eye ?? 1.25);
   }
 }

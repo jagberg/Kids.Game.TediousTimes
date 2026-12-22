@@ -12,6 +12,7 @@ export const WORDS = {
   sinister: 'Creepy in a way that feels like it\u2019s up to no good.',
   apprehensive: 'Nervous about something that\u2019s about to happen.',
 };
+export const WORD_CH = {};                                    // word => 11 to 13, for words first met in a bonus chapter
 export const WORD_ORDER = Object.keys(WORDS);
 
 export const CLUES = {

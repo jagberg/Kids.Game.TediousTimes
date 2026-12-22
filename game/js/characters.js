@@ -6,7 +6,7 @@ import { mat4, rand, rr, canvasTex, blobShadow, damp, clamp, additive, TEX, text
 
 const PI = Math.PI, H = PI / 2;
 const MAT = {};
-function mats() {
+export function mats() {
   if (MAT.cloth) return MAT;
   MAT.cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84, side: THREE.DoubleSide });
   MAT.skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, emissive: 0x4a2418, emissiveIntensity: .12 });
@@ -17,7 +17,7 @@ function mats() {
 }
 
 // Collects coloured geometry for one bone and merges it per material kind.
-class Part {
+export class Part {
   constructor() { this.k = { cloth: [], skin: [], shiny: [], gloss: [] }; }
   add(geo, color, m, { kind = 'cloth', bottom = null, jitter = .07 } = {}) {
     const g = geo.clone(); if (m) g.applyMatrix4(m);
@@ -672,6 +672,7 @@ export function makeMarionette(jacket = 0xa02a26) {
 }
 
 // Small glowing thing that floats and spins: junk waiting to be picked up.
+export const JUNKMESH = {};                                  // the bonus chapters add theirs here: kind => (part, shiny, group) => {...}
 export function junkMesh(kind) {
   const g = new THREE.Group(), p = new Part(), sh = { kind: 'shiny', jitter: .05 };
   const make = {
@@ -737,7 +738,7 @@ export function junkMesh(kind) {
     bellows: () => { for (const s of [-1, 1]) p.sph(.12, 0x8a5a34, 0, .03, s * .035, .8, 1.1, .12); for (let i = -1; i <= 1; i++) p.sph(.1, 0x5a3420, 0, .03, i * .018, .85, 1.1, .1); p.cyl(.02, .012, .12, 0xc09a45, 0, -.15, 0, 0, 0, sh); for (const s of [-1, 1]) p.cyl(.012, .012, .12, 0x6a4224, 0, .2, s * .04); },
     key: () => { p.tor(.05, .014, 0xc09a45, 0, .08, 0, 0, 0, 0, sh); p.cyl(.012, .012, .2, 0xc09a45, 0, -.04, 0, 0, 0, sh); p.box(.05, .02, .012, 0xc09a45, .03, -.12, 0, 0, 0, 0, sh); p.box(.04, .02, .012, 0xc09a45, .025, -.08, 0, 0, 0, 0, sh); },
   };
-  make[kind]?.(); p.build(g, false);
+  (JUNKMESH[kind] ? () => JUNKMESH[kind](p, sh, g) : make[kind])?.(); p.build(g, false);
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), additive({ map: TEX.glow, color: 0xffd080, opacity: .55 })); halo.userData.billboard = true; g.add(halo);
   g.userData.halo = halo; return g;
 }

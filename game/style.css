@@ -193,7 +193,7 @@ body.spotting #toast { top:34%; left:calc(18px + env(safe-area-inset-left)); tra
 .sbox { position:relative; width:min(94vw,1040px); max-height:94vh; overflow:auto; box-sizing:border-box; padding:22px 30px 20px; background:#14110cf2; border:1px solid #e8e0cc33; border-radius:6px; }
 .sbox h3 { margin:0 0 16px; font-weight:normal; font-size:clamp(22px,3vw,32px); letter-spacing:.08em; }
 #shelfX { position:absolute; right:14px; top:12px; width:52px; height:52px; border-radius:50%; border:1px solid #e8e0cc55; background:#0006; color:var(--paper); font-size:26px; cursor:pointer; }
-#cards { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+#cards, #bonus:not([hidden]) { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
 .card { min-height:126px; padding:12px 10px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:6px; text-align:center; font-family:inherit; color:var(--paper); background:#2b2318; border:2px solid #e8e0cc22; border-radius:6px; cursor:pointer; }
 .card small { font-size:13px; letter-spacing:.14em; text-transform:uppercase; opacity:.75; } .card b { font-weight:normal; font-size:clamp(17px,2vw,21px); line-height:1.2; } .card i { font-size:14px; opacity:.85; }
 .card.done i { color:#a9cf9a; opacity:1; } .card.shut { background:#15130f; opacity:.55; cursor:default; } .card[aria-pressed="true"] { border-color:var(--gold); background:#4a3816; }
@@ -213,3 +213,7 @@ body.spotting #toast { top:34%; left:calc(18px + env(safe-area-inset-left)); tra
 .shot7 { position:absolute; left:50%; bottom:calc(13vh + 190px); width:min(62vw,560px); height:30px; transform:translateX(-50%); border-radius:16px; background:#000b; border:2px solid #e8e0cc88; } .shot7 i { position:absolute; top:0; bottom:0; background:#4ab06a; border-radius:12px; opacity:.85; } .shot7 u { position:absolute; top:-7px; width:8px; height:40px; margin-left:-4px; background:#ffe08a; border-radius:4px; box-shadow:0 0 10px #000; } .smsg7 { position:absolute; left:50%; bottom:calc(13vh + 236px); transform:translateX(-50%); font-size:clamp(18px,2.3vw,24px); font-style:italic; text-shadow:0 2px 8px #000; width:80vw; }
 #tap7 { position:fixed; z-index:4; pointer-events:none; font-style:italic; font-size:19px; color:#ffd890; text-shadow:0 0 8px #000, 0 0 3px #000; opacity:0; transition:opacity .25s; }
 @media (max-height:700px) { .susp img { width:56px; height:56px; } #panelBox.page7 { min-height:0; } }
+
+/* ---------- bonus chapters on the title screen ---------- */
+#titleBtns #btnBonus { border-color:var(--gold); background:#2c2140e6; font-size:clamp(17px,2.1vw,22px); } #titleBtns #btnBonus:not([hidden]) { display:block; margin:.2em auto .6em; }
+#bonusHead { margin:18px 0 10px; font-weight:normal; font-size:clamp(17px,2vw,21px); letter-spacing:.1em; color:var(--gold); } #bonusHead[hidden] { display:none; } #bonus:not([hidden]) { grid-template-columns:repeat(3,1fr); } #bonus .card { background:#241c33; min-height:96px; }

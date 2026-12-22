@@ -23,7 +23,7 @@ try {
   await page.eval(`(localStorage.setItem('tt-save-ch3', JSON.stringify({ ...__tt.game.fresh(), done: true })), localStorage.setItem('tt-ch3', '1'), location.replace('${BASE}'), 0)`);
   await sleep(1500); await page.waitFor(`window.__tt && !document.getElementById('titleBtns').hidden`, 60000, 'title, Chapter 3 done');
   assert.equal(await openCh(4), true, 'Chapter Four offered once Chapter 3 is done');
-  assert.match(await page.eval(`document.querySelector('#title .small').textContent`), /eight chapters.*version 7 \(chapters 1 to 7\)/);
+  assert.match(await page.eval(`document.querySelector('#title .small').textContent`), /eight chapters.*version 8 \(chapters 1 to 7, and three bonus chapters\)/);
   await look(4); await press('go');
   await page.waitFor(`__tt.game.area?.id === 'lhall' && __tt.game.chapN === 4`, 60000, 'chapter 4 started from the title');
   await page.eval(`(localStorage.removeItem('tt-save-ch4'), localStorage.removeItem('tt-ch4'), location.replace('${BASE}?chapter=3'), 0)`);

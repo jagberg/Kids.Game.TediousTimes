@@ -20,7 +20,7 @@ export class CameraRig {
       const [d] = this.followPos(target, blocked, ceil);
       this.cur = d < this.cur ? damp(this.cur, d, 18, dt) : damp(this.cur, d, 3, dt);
       // when a wall squeezes the camera in close, sink towards shoulder height instead of staring down at the top of Malina's head
-      const squeeze = 1 - clamp(this.cur / this.dist, 0, 1), h = Math.min(ceil - .3, 1.4 + this.pitch * 2.2 * (1 - squeeze * .55) + squeeze * .3);
+      const squeeze = 1 - clamp(this.cur / this.dist, 0, 1), h = Math.min(ceil - .3, (this.base ?? 1.4) + this.pitch * 2.2 * (1 - squeeze * .55) + squeeze * .3);
       this.pos.set(target.x + Math.sin(this.yaw) * this.cur, h, target.z + Math.cos(this.yaw) * this.cur);
       const ld = this.lead || 0; this.look.set(target.x - Math.sin(this.yaw) * ld, focusY + ld * .06, target.z - Math.cos(this.yaw) * ld);       // lead: look past Malina, down the carriage (Chapter Six)
       c.position.lerp(this.pos, 1 - Math.exp(-9 * dt)); this._l = (this._l || this.look.clone()).lerp(this.look, 1 - Math.exp(-14 * dt));
@@ -39,7 +39,7 @@ export class CameraRig {
     c.lookAt(this._l);
     if (this.roll) c.rotateZ(this.roll); if (this.bob) c.position.y += this.bob;       // aboard the train (Chapter Six): a small lean and bump, never enough to feel ill
   }
-  snap(target) { this.cur = this.dist; this.cam.position.set(target.x + Math.sin(this.yaw) * this.dist, 1.4 + this.pitch * 2.2, target.z + Math.cos(this.yaw) * this.dist); const ld = this.lead || 0; this._l = V(target.x - Math.sin(this.yaw) * ld, 1.2 + ld * .06, target.z - Math.cos(this.yaw) * ld); }
+  snap(target) { this.cur = this.dist; this.cam.position.set(target.x + Math.sin(this.yaw) * this.dist, (this.base ?? 1.4) + this.pitch * 2.2, target.z + Math.cos(this.yaw) * this.dist); const ld = this.lead || 0; this._l = V(target.x - Math.sin(this.yaw) * ld, 1.2 + ld * .06, target.z - Math.cos(this.yaw) * ld); }
   // Film shots. cut() jumps; move() glides and resolves when it arrives.
   cut(pos, look, fov = 50) { this.mode = 'cine'; this.tw?.res(); this.tw = null; this.pos.set(...pos); this.look.set(...look); this._l = this.look.clone(); this.fov = fov; }   // (a move() straight after a cut starts from the new view, not from the last one)
   move(pos, look, dur = 2, fov = 50) {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="7">
+<html lang="en" data-build="8">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -14,8 +14,8 @@
 // To release: change data-build above and BUILD in js/main.js together. Add new js files to this list.
 (() => {
   const v = '?v=' + document.documentElement.dataset.build, imports = { 'three': './vendor/three.module.js', 'three/addons/': './vendor/addons/' };
-  for (const f of 'areas areas2 areas3 areas4 areas5 areas6 areas7 audio build camera chapter1 chapter2 chapter3 chapter4 chapter5 chapter6 chapter7 characters game gfx input maze outback passengers6 people7 save sneak story story2 story3 story4 story5 story6 story7 trail train ui ui6 ui7 voice'.split(' ')) imports[`./js/${f}.js`] = `./js/${f}.js${v}`;
-  document.write(`<link rel="stylesheet" href="style.css${v}"><script type="importmap">${JSON.stringify({ imports })}<\/script><script type="module" src="js/main.js${v}"><\/script>`);
+  for (const f of 'areas areas2 areas3 areas4 areas5 areas6 areas7 audio build camera chapter1 chapter2 chapter3 chapter4 chapter5 chapter6 chapter7 characters game gfx input maze outback passengers6 people7 save sneak story story2 story3 story4 story5 story6 story7 bonus1 b1story b1areas b1people b1ui b1music bonus2 b2story b2areas b2people b2ui b2music bonus3 b3story b3areas b3people b3ui b3music look trail train ui ui6 ui7 voice'.split(' ')) imports[`./js/${f}.js`] = `./js/${f}.js${v}`;
+  document.write(`${["style", "b1", "b2", "b3"].map(f => `<link rel="stylesheet" href="${f}.css${v}">`).join("")}<script type="importmap">${JSON.stringify({ imports })}<\/script><script type="module" src="js/main.js${v}"><\/script>`);
 })();
 </script>
 </head>
@@ -26,12 +26,13 @@
 
 <div id="title">
   <div class="tframe">
-    <div class="small">a gloomy adventure in eight chapters &middot; version 7 (chapters 1 to 7)</div>
+    <div class="small">a gloomy adventure in eight chapters &middot; version 8 (chapters 1 to 7, and three bonus chapters)</div>
     <h1>The Tedious Times</h1>
     <h2 id="titleSub">Chapter One &middot; St. Shiver&rsquo;s Infirmary</h2>
     <div id="loadbar"><div id="loadfill"></div></div>
     <div id="titleBtns" hidden>
       <button class="tbtn main" id="btnPlay">Begin, if you must</button>
+      <button class="tbtn" id="btnBonus" hidden>&#10024; New: three bonus chapters</button>
       <button class="tbtn" id="btnShelf" hidden>Choose a chapter</button>
     </div>
     <div class="small" id="loadmsg">Sweeping up the cobwebs&hellip;</div>
@@ -41,6 +42,8 @@
       <button id="shelfX" aria-label="Back">&times;</button>
       <h3>Choose a chapter</h3>
       <div id="cards"></div>
+      <h4 id="bonusHead" hidden>Bonus chapters</h4>
+      <div id="bonus" hidden></div>
       <div id="pick"></div>
     </div>
   </div>

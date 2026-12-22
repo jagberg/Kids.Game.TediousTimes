@@ -1,5 +1,5 @@
 // ui.js — everything that is HTML: dialogue, HUD, buttons, the notebook, the inventing bench and the puzzles.
-import { WORDS, WORD_ORDER, CLUES, GADGETS, JUNK, JUNK_ICON, NAMES, T, shift } from './story.js';
+import { WORDS, WORD_ORDER, WORD_CH, CLUES, GADGETS, JUNK, JUNK_ICON, NAMES, T, shift } from './story.js';
 import { clean, voiceId, recorded } from './voice.js';
 import { WORDS2 } from './story2.js';
 import { WORDS3 } from './story3.js';
@@ -9,6 +9,8 @@ import { WORDS6 } from './story6.js';
 import { WORDS7 } from './story7.js';
 
 const SHELF = [['One', 'St. Shiver\u2019s Infirmary'], ['Two', 'Grimstone Grammar'], ['Three', 'The Serpentarium'], ['Four', 'Wailing Window House'], ['Five', 'The Clockwork Works'], ['Six', 'The Moonlight Rattler'], ['Seven', 'Little Shade'], ['Eight']];      // the chapter shelf on the title screen
+const EXTRA = { 11: 'The Longest Night', 12: 'Presley\u2019s Night Out', 13: 'The Smallest House in the World' };        // the bonus chapters
+const titleOf = n => EXTRA[n] ? `Bonus chapter \u00b7 ${EXTRA[n]}` : `Chapter ${SHELF[n - 1].join(' \u00b7 ')}`;
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const tap = (el, fn) => el.addEventListener('click', e => { e.stopPropagation(); fn(e); });
@@ -33,24 +35,26 @@ export class UI {
   // One big button carries on where the player left off. Every other chapter lives behind "Choose a chapter", where a tap only
   // looks at a chapter: starting it takes a second button, and wiping a saved place asks first. Resolves with the mode for Game.start.
   title({ chapters, last }) {
-    const cur = chapters.find(c => c.n === last && c.started && !c.done) || chapters.filter(c => c.open).pop(), name = c => `Chapter ${SHELF[c.n - 1].join(' \u00b7 ')}`;
+    const cur = chapters.find(c => c.n === last && c.started && !c.done) || chapters.filter(c => c.open && c.n < 10).pop(), name = c => titleOf(c.n), extra = chapters.filter(c => c.n > 10 && c.open);
     const play = $('btnPlay'), fresh = !chapters.some(c => c.started || c.done);
     $('loadbar').hidden = true; $('titleBtns').hidden = false; $('titleSub').textContent = name(cur);
-    play.hidden = cur.done; play.textContent = cur.started ? 'Carry on' : cur.n === 1 ? 'Begin, if you must' : 'Start Chapter ' + SHELF[cur.n - 1][0]; $('btnShelf').hidden = fresh;
+    play.hidden = cur.done; play.textContent = cur.started ? 'Carry on' : cur.n === 1 ? 'Begin, if you must' : 'Start Chapter ' + SHELF[cur.n - 1][0]; $('btnShelf').hidden = fresh; $('btnBonus').hidden = !extra.length || extra.every(c => c.done);
     $('loadmsg').textContent = cur.done ? 'The next chapter has not been written yet. Unfortunately.' : fresh ? 'Best played with the sound on.' : 'Your place has been kept. Unfortunately.';
     return new Promise(res => {
       // iOS only lets sound start inside a tap, so the audio begins right here in the handler
       const go = (c, again) => { this.audio.start(); this.speak(''); res(c.n === 1 ? (again || !c.started ? 'new' : 'continue') : 'ch' + c.n + (again ? 'new' : '')); };
-      tap(play, () => go(cur)); this.shelf(chapters, name, go);
+      tap(play, () => go(cur)); this.shelf(chapters, name, go); tap($('btnBonus'), () => { $('btnShelf').click(); $('bonusHead').scrollIntoView({ block: 'start' }); });
     });
   }
   shelf(chapters, name, go) {
     let sel = null, sure = false;
     const draw = () => {
-      $('cards').innerHTML = SHELF.map(([num, title], i) => {
-        const c = chapters[i], open = c?.open, is = !c ? 'Not written yet' : !open ? 'Not open yet' : c.done ? '\u2713 Finished' : c.started ? 'In progress' : 'Ready to start';
-        return `<button class="card${open ? '' : ' shut'}${c?.done ? ' done' : ''}" data-n="${i}" aria-pressed="${!!open && sel === c}"${open ? '' : ' disabled'}><small>Chapter ${num}</small><b>${open ? title : '?'}</b><i>${is}</i></button>`;
-      }).join('');
+      const card = (n, label, title) => {
+        const c = chapters.find(c => c.n === n), open = c?.open, is = !c ? 'Not written yet' : !open ? 'Not open yet' : c.done ? '\u2713 Finished' : c.started ? 'In progress' : 'Ready to start';
+        return `<button class="card${open ? '' : ' shut'}${c?.done ? ' done' : ''}" data-n="${n}" aria-pressed="${!!open && sel === c}"${open ? '' : ' disabled'}><small>${label}</small><b>${open ? title : '?'}</b><i>${is}</i></button>`;
+      };
+      const any = chapters.some(c => c.n > 10 && c.open); $('bonusHead').hidden = $('bonus').hidden = !any;
+      $('cards').innerHTML = SHELF.map(([num, title], i) => card(i + 1, 'Chapter ' + num, title)).join(''); $('bonus').innerHTML = any ? Object.entries(EXTRA).map(([n, title]) => card(+n, 'Bonus', title)).join('') : '';
       const b = (does, label, cls = '') => `<button class="tbtn ${cls}" data-do="${does}">${label}</button>`;
       $('pick').innerHTML = !sel ? '<p>Tap a chapter to look at it. Nothing starts until you press its button.</p>'
         : sure ? `<p>Start ${name(sel)} again from the very beginning? <b>Your place in it will be lost.</b></p>${b('again', 'Yes, start again')}${b('keep', 'No, keep my place', 'main')}`
@@ -58,7 +62,7 @@ export class UI {
     };
     const show = on => { sel = null; sure = false; $('shelf').hidden = !on; if (on) draw(); };
     tap($('btnShelf'), () => show(true)); tap($('shelfX'), () => show(false));
-    tap($('cards'), e => { const k = e.target.closest('.card'); if (!k || k.disabled) return; sel = chapters[k.dataset.n]; sure = false; draw(); });
+    for (const id of ['cards', 'bonus']) tap($(id), e => { const k = e.target.closest('.card'); if (!k || k.disabled) return; sel = chapters.find(c => c.n === +k.dataset.n); sure = false; draw(); $('pick').scrollIntoView({ block: 'nearest' }); });
     tap($('pick'), e => { const d = e.target.closest('[data-do]')?.dataset.do; if (d === 'go') go(sel); else if (d === 'again') go(sel, true); else if (d) { sure = d === 'ask'; draw(); } });
   }
   hideTitle() { $('title').style.display = 'none'; }
@@ -156,13 +160,13 @@ export class UI {
   book(S, tabName = 'words') {
     this.btn.book.classList.remove('new');
     const render = tab => {
-      const tabs = [['words', 'Word Book'], ['clues', 'Clues'], ['gadgets', 'Inventions'], ...(this.chapter === 6 && S.flags.olivia ? [['board', 'Secrets Board']] : []), ...(this.chapter === 7 && S.flags.page ? [['suspects', 'Suspects']] : [])].map(([k, n]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
+      const tabs = [['words', 'Word Book'], ['clues', 'Clues'], ['gadgets', 'Inventions'], ...(this.chapter === 6 && S.flags.olivia ? [['board', 'Secrets Board']] : []), ...(this.chapter === 7 && S.flags.page ? [['suspects', 'Suspects']] : []), ...(this.tabs || []).filter(t => !t[2] || t[2](S))].map(([k, n]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
       let body = '';
-      if (tab === 'words') body = WORD_ORDER.filter(w => this.chapter > 1 || !(w in WORDS2)).map(w => S.words.includes(w) ? `<div class="entry"><span class="k">${w}</span> &mdash; ${WORDS[w]}</div>` : `<div class="entry locked">? ? ? &mdash; a word Louis hasn\u2019t explained yet</div>`).join('');
+      if (tab === 'words') body = WORD_ORDER.filter(w => S.words.includes(w) || (this.chapter > 10 || WORD_CH[w] ? WORD_CH[w] === this.chapter : this.chapter > 1 || !(w in WORDS2))).map(w => S.words.includes(w) ? `<div class="entry"><span class="k">${w}</span> &mdash; ${WORDS[w]}</div>` : `<div class="entry locked">? ? ? &mdash; a word Louis hasn\u2019t explained yet</div>`).join('');
       if (tab === 'clues') body = S.clues.length ? S.clues.map(c => `<div class="entry"><span class="k">${CLUES[c][0]}</span><br>${CLUES[c][1]}</div>`).join('') : '<p><i>No clues yet. Read things. Louis likes reading things.</i></p>';
-      if (tab === 'gadgets') body = Object.entries(GADGETS).filter(([, g]) => (g.ch || 1) <= this.chapter).map(([k, g]) => S.gadgets.includes(k) ? `<div class="entry"><span class="k">${g.name}</span> &mdash; ${g.does}</div>` : `<div class="entry locked">? ? ? &mdash; not invented yet</div>`).join('');
+      if (tab === 'gadgets') body = Object.entries(GADGETS).filter(([, g]) => this.chapter > 10 ? g.ch === this.chapter : (g.ch || 1) <= this.chapter).map(([k, g]) => S.gadgets.includes(k) ? `<div class="entry"><span class="k">${g.name}</span> &mdash; ${g.does}</div>` : `<div class="entry locked">? ? ? &mdash; not invented yet</div>`).join('');
       const box = this.open(`<h3>The Weissman Notebook</h3><div class="tabs">${tabs}</div>${body}`); this.closable(box);
-      box.querySelectorAll('.tab').forEach(t => tap(t, () => { this.audio.page(); if (t.dataset.t === 'board' || t.dataset.t === 'suspects') { this.close(); this.handlers[t.dataset.t]?.(); return; } render(t.dataset.t); }));
+      box.querySelectorAll('.tab').forEach(t => tap(t, () => { this.audio.page(); if (t.dataset.t === 'board' || t.dataset.t === 'suspects' || this.tabs?.some(x => x[0] === t.dataset.t)) { this.close(); this.handlers[t.dataset.t]?.(); return; } render(t.dataset.t); }));
     };
     this.audio.page(); render(tabName);
   }
@@ -263,7 +267,7 @@ export class UI {
   }
   // o (Chapter 2 onwards): { c: title/sub/sign, clue, extra: html for one more statistic, next: show "On to Chapter Two" }
   complete(S, mins, o = {}) {
-    const c = o.c || T.complete, ch = this.chapter, mine = w => (w in WORDS7 ? 7 : w in WORDS6 ? 6 : w in WORDS5 ? 5 : w in WORDS4 ? 4 : w in WORDS3 ? 3 : w in WORDS2 ? 2 : 1) === ch, words = WORD_ORDER.filter(mine);
+    const c = o.c || T.complete, ch = this.chapter, mine = w => (WORD_CH[w] || (w in WORDS7 ? 7 : w in WORDS6 ? 6 : w in WORDS5 ? 5 : w in WORDS4 ? 4 : w in WORDS3 ? 3 : w in WORDS2 ? 2 : 1)) === ch, words = WORD_ORDER.filter(mine);
     const gs = Object.entries(GADGETS).filter(([, g]) => (g.ch || 1) === ch), made = gs.filter(([k]) => S.gadgets.includes(k)).length;
     $('cTitle').textContent = c.title; $('cSub').textContent = c.sub; $('cSign').textContent = c.sign;
     $('cStats').innerHTML = `<div><b>${S.words.filter(mine).length}/${words.length}</b>big words</div><div><b>${made}/${gs.length}</b>inventions</div><div><b>${S.clues.length}</b>clues</div>${o.extra || ''}<div><b>${mins}</b>minutes of gloom</div>`;

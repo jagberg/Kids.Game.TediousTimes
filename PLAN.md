@@ -318,6 +318,10 @@ A tiny, boiling hot, dusty town in the middle of the Australian outback: red dir
 
 Keep it original: no village of crows, no council of elders, no list of town rules, no carnival. Treat the outback with respect: no Aboriginal stories, sacred places, art or objects used as props or decoration.
 
+## 5n. Bonus chapters (a surprise, built)
+
+Three short extra stories, playable in any order once Chapter 6 is finished: **The Longest Night**, **Presley's Night Out** and **The Smallest House in the World**. They stand apart from the main mystery and give nothing away about Chapter 8. Their designs stay out of this file.
+
 ## 6. Technical plan
 
 | Area | Approach |
