@@ -14,6 +14,7 @@ import { BUILD4, CEIL4 } from './areas4.js';
 import * as ch5 from './chapter5.js';
 import { BUILD5, CEIL5 } from './areas5.js';
 import * as ch6 from './chapter6.js';
+import { FloorTrail } from './trail.js';
 import { BUILD6, CEIL6 } from './areas6.js';
 import { BUILD2, CEIL2 } from './areas2.js';
 import { makeVane } from './characters.js';
@@ -172,7 +173,7 @@ export class Game {
     if (this.area) this.area.group.visible = false;
     for (const p of this.pickups) p.holder.removeFromParent();
     for (const n of this.npcs) n.root.removeFromParent();
-    this.clueT = 0; this.ui.clue(null); if (this.beacon) this.beacon.visible = false;
+    this.clueT = 0; this.ui.clue(null); if (this.beacon) this.beacon.visible = false; this.trailLine?.hide();
     this.pickups = []; this.acts = []; this.reads = []; this.trigs = []; this.tickers = []; this.npcs = []; this.thinkers = [];
     const a = this.areas[id] ||= (() => { const ar = BUILD[id](this); this.scene.add(ar.group); return ar; })();
     a.group.visible = true; this.area = a; this.lift.group.visible = !!a.lift; a.ceil = CEIL[id];
@@ -275,9 +276,13 @@ export class Game {
       const ring = new THREE.Mesh(new THREE.RingGeometry(.45, .7, 24), additive({ color: gold, opacity: .45 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .05;
       g.add(beam, ring); g.userData = { beam, ring }; this.scene.add(g); return g;
     })();
-    b.position.set(c.x, 0, c.z); b.visible = true;
+    b.position.set(c.x, 0, c.z); b.visible = true; this.showTrail(c.x, c.z);
   }
+  // a glowing trail along the floor from Malina to a spot: round the walls and the furniture, never through them (trail.js)
+  showTrail(x, z, secs = 14, color = 0xffb040) { (this.trailLine ||= new FloorTrail(this.scene)).show(this, x, z, secs, color); }
   updateClue(rdt) {
+    if (this.cam.mode !== 'follow') { this.trailLine?.hide(); this.clueT = Math.min(this.clueT || 0, .001); }              // a scene has started: put the lights out
+    this.trailLine?.update(this, rdt);
     if (!(this.clueT > 0)) return;
     this.clueT -= rdt;
     if (this.clueT <= 0) { this.ui.clue(null); if (this.beacon) this.beacon.visible = false; return; }

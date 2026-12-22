@@ -14,7 +14,7 @@
 // To release: change data-build above and BUILD in js/main.js together. Add new js files to this list.
 (() => {
   const v = '?v=' + document.documentElement.dataset.build, imports = { 'three': './vendor/three.module.js', 'three/addons/': './vendor/addons/' };
-  for (const f of 'areas areas2 areas3 areas4 areas5 areas6 audio build camera chapter1 chapter2 chapter3 chapter4 chapter5 chapter6 characters game gfx input maze passengers6 save sneak story story2 story3 story4 story5 story6 train ui ui6 voice'.split(' ')) imports[`./js/${f}.js`] = `./js/${f}.js${v}`;
+  for (const f of 'areas areas2 areas3 areas4 areas5 areas6 audio build camera chapter1 chapter2 chapter3 chapter4 chapter5 chapter6 characters game gfx input maze passengers6 save sneak story story2 story3 story4 story5 story6 trail train ui ui6 voice'.split(' ')) imports[`./js/${f}.js`] = `./js/${f}.js${v}`;
   document.write(`<link rel="stylesheet" href="style.css${v}"><script type="importmap">${JSON.stringify({ imports })}<\/script><script type="module" src="js/main.js${v}"><\/script>`);
 })();
 </script>

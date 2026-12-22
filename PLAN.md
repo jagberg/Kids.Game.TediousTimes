@@ -271,6 +271,16 @@ A long, rickety sleeper train racing through a snowy night. Floors creak, lamps 
 
 Keep it original: no murder mystery on the train, and nothing that echoes a scene from any book or film. The name was checked against one obvious clash only: her first choice of place was called "the Midnight Express", which is a film title, so she renamed it.
 
+## 5l. Chapter 6 fixes (from her playthrough: 61 minutes, finished)
+
+- **Best part:** the Forgotten Carriage, because of what she found inside. "It was really creepy." Every chapter should have a forbidden place with something worth finding.
+- **Most annoying:** "the coat-stand in the corner" of the Forgotten Carriage. She looked in the "Reserved for Weissman" compartment instead. She pressed Clue and saw the gold light, but from where she stood it seemed to shine in that room. Fix both: name the end of the carriage in the goal, and have Clue draw **a glowing trail along the floor** to the spot, in every chapter.
+- **The Baron felt a bit unfair:** "no one ever mentioned him". The false trail (pointy shoes) worked, but she had no fair chance at the real answer. From now on other characters talk about **every** suspect, the real one included, and there is a **suspects page** in the notebook with pictures, the clues found so far and a mark for her own guess.
+- **Sneaking:** never caught, and she did not know she could be. Show the danger early, and make it a bit harder with some close calls. Being caught should be funny and creepy at once.
+- **Passengers:** she had no favourite, unlike the houses in Chapter 5. Go back to visits where she knows what each person needs and gives them something.
+- **Length:** 61 minutes. Keep aiming for an hour.
+- **Fixed:** the glowing floor trail works in every chapter and goes round walls and furniture, and the coat-stand goal, hint and Clue now name the exact end of the carriage.
+
 ## 6. Technical plan
 
 | Area | Approach |
