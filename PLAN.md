@@ -4,6 +4,8 @@ A spooky-funny third-person adventure for my daughter, played in Safari on an iP
 Designed together with my daughter. Original story, characters and places, inspired by the
 *feel* of gloomy-comic orphan adventure stories (not a copy of any book or show).
 
+What she likes and dislikes is collected in [PLAYER_NOTES.md](PLAYER_NOTES.md). Read it before planning a chapter.
+
 ---
 
 ## 1. Decisions so far
