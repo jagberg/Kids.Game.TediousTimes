@@ -518,7 +518,8 @@ async function arrive(G) {
 export async function showComplete(G) {
   const S = G.S, ui = G.ui; S.done = true; G.clue('mystery6'); G.save(); G.lock++; try { localStorage.setItem('tt-ch7', '1'); } catch { /* private browsing */ } hush(null); G.audio.bed('rumble', 0); G.audio.bed('wind', 0); train.still = true;
   document.body.classList.remove('talk', 'spotting'); ui.cine(false); ui.hud(false); G.audio.setMood('complete'); G.audio.womp();
-  await ui.complete(S, Math.max(1, Math.round(S.t / 60)), { c: T.complete, clue: 'mystery6', extra: `<div><b>${S.opened.length}/${OPENS}</b>things opened</div><div><b>${S.secrets.length}/6</b>secrets</div>` });
+  const r = await ui.complete(S, Math.max(1, Math.round(S.t / 60)), { c: T.complete, clue: 'mystery6', extra: `<div><b>${S.opened.length}/${OPENS}</b>things opened</div><div><b>${S.secrets.length}/6</b>secrets</div>`, next: true, nextLabel: 'On to Chapter Seven' });
+  if (r === 'next') { G.lock--; train.still = false; return G.nextChapter(7); }                 // the finished save stays, so Chapter Seven stays unlocked
   try { localStorage.removeItem('tt-save-ch6'); } catch { /* nothing to clear */ }
   location.reload();
 }

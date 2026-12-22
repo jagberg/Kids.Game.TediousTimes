@@ -21,16 +21,16 @@ Object.assign(POSES, {
   bow: { torso: [.7, 0, 0], armL: [.3, 0, .9], armR: [-.6, 0, -.3], head: [-.3, 0, 0] },
 });
 
-const cheeks = (P, c, col = 0xd08a74) => { for (const sg of [1, -1]) P.head.sph(.24 * c.R, col, sg * .52 * c.R, c.headY - .3 * c.R, .68 * c.R, 1, .75, .4, SK); };
-const nose = (P, c, col, r, len, drop = .35, y = -.1) => P.head.add(new THREE.ConeGeometry(r * c.R, len * c.R, 9), col, mat4(0, c.headY + y * c.R, (.85 + len * .35) * c.R, H + drop), SK);
+export const cheeks = (P, c, col = 0xd08a74) => { for (const sg of [1, -1]) P.head.sph(.24 * c.R, col, sg * .52 * c.R, c.headY - .3 * c.R, .68 * c.R, 1, .75, .4, SK); };
+export const nose = (P, c, col, r, len, drop = .35, y = -.1) => P.head.add(new THREE.ConeGeometry(r * c.R, len * c.R, 9), col, mat4(0, c.headY + y * c.R, (.85 + len * .35) * c.R, H + drop), SK);
 // a skirt that knows how to sit down: a long one for standing, and a lap that drapes over the knees for sitting (idle swaps them)
-const skirts = (P, c, pup, col, dark, r) => {
+export const skirts = (P, c, pup, col, dark, r) => {
   const mk = (geos) => { const g = new THREE.Group(); for (const [geo, color, m] of geos) { const x = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: .92, side: THREE.DoubleSide, bumpMap: TEX.fabric, bumpScale: 1 })); x.applyMatrix4(m); x.castShadow = true; g.add(x); } pup.J.hips.add(g); return g; };
   pup.stand = mk([[new THREE.LatheGeometry([[r * 1.45, -.86], [r * 1.25, -.5], [r, 0], [r * .9, .06]].map(v => new THREE.Vector2(...v)), 20), col, mat4(0, 0, 0, 0, 0, 0, 1, 1, .85)]]);
   pup.lap = mk([[new THREE.CapsuleGeometry(r * .62, .34, 5, 12), col, mat4(0, -.02, .24, H, 0, 0, 1.45, 1, .8)], [new THREE.CylinderGeometry(r * .86, r * .98, .4, 16, 1, true), dark, mat4(0, -.24, .43, .05, 0, 0, 1.05, 1, .62)], [new THREE.SphereGeometry(r, 14, 10), col, mat4(0, .0, .02, 0, 0, 0, 1, .7, .9)]]);
   pup.lap.visible = false; pup.extras.push(() => { const sit = pup.pose === POSES.sit || pup.pose === POSES.sitUp || pup.basePose === POSES.sit || pup.basePose === POSES.sitUp; pup.lap.visible = sit; pup.stand.visible = !sit; });
 };
-const button = (P, c, col, r = .17, y = -.12) => P.head.sph(r * c.R, col, 0, c.headY + y * c.R, 1.0 * c.R, 1.1, .95, .9, SK);
+export const button = (P, c, col, r = .17, y = -.12) => P.head.sph(r * c.R, col, 0, c.headY + y * c.R, 1.0 * c.R, 1.1, .95, .9, SK);
 
 const CAST = {
   // Mrs Claire: small, soft and round, in a rose cardigan; her ankle is bandaged, so she stays in her armchair or by the window

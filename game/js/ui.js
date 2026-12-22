@@ -6,8 +6,9 @@ import { WORDS3 } from './story3.js';
 import { WORDS4 } from './story4.js';
 import { WORDS5 } from './story5.js';
 import { WORDS6 } from './story6.js';
+import { WORDS7 } from './story7.js';
 
-const SHELF = [['One', 'St. Shiver\u2019s Infirmary'], ['Two', 'Grimstone Grammar'], ['Three', 'The Serpentarium'], ['Four', 'Wailing Window House'], ['Five', 'The Clockwork Works'], ['Six', 'The Moonlight Rattler'], ['Seven'], ['Eight']];      // the chapter shelf on the title screen
+const SHELF = [['One', 'St. Shiver\u2019s Infirmary'], ['Two', 'Grimstone Grammar'], ['Three', 'The Serpentarium'], ['Four', 'Wailing Window House'], ['Five', 'The Clockwork Works'], ['Six', 'The Moonlight Rattler'], ['Seven', 'Little Shade'], ['Eight']];      // the chapter shelf on the title screen
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const tap = (el, fn) => el.addEventListener('click', e => { e.stopPropagation(); fn(e); });
@@ -15,7 +16,7 @@ const tap = (el, fn) => el.addEventListener('click', e => { e.stopPropagation();
 export class UI {
   constructor(audio) {
     this.audio = audio; this.faces = {}; this.thumbs = {}; this.handlers = {}; this.talking = false; this.panelOpen = false; this.bubbles = []; this.chapter = 1;
-    for (const [id, name] of [['btnAction', 'action'], ['btnLouis', 'louis'], ['btnPresley', 'presley'], ['btnInvent', 'invent'], ['btnSqueak', 'squeak'], ['btnVanish', 'vanish'], ['btnHeart', 'heart'], ['btnBook', 'book'], ['btnMute', 'mute'], ['btnClue', 'clue']])
+    for (const [id, name] of [['btnAction', 'action'], ['btnLouis', 'louis'], ['btnPresley', 'presley'], ['btnInvent', 'invent'], ['btnSqueak', 'squeak'], ['btnVanish', 'vanish'], ['btnHeart', 'heart'], ['btnBook', 'book'], ['btnMute', 'mute'], ['btnClue', 'clue'], ['btnAlia', 'alia']])
       tap($(id), () => { this.audio.tap(); this.handlers[name]?.(); });
     tap($('toast'), () => $('toast').classList.remove('on'));
     // read-aloud narration with the iPad's built-in voices; choice remembered on the device
@@ -155,13 +156,13 @@ export class UI {
   book(S, tabName = 'words') {
     this.btn.book.classList.remove('new');
     const render = tab => {
-      const tabs = [['words', 'Word Book'], ['clues', 'Clues'], ['gadgets', 'Inventions'], ...(this.chapter === 6 && S.flags.olivia ? [['board', 'Secrets Board']] : [])].map(([k, n]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
+      const tabs = [['words', 'Word Book'], ['clues', 'Clues'], ['gadgets', 'Inventions'], ...(this.chapter === 6 && S.flags.olivia ? [['board', 'Secrets Board']] : []), ...(this.chapter === 7 && S.flags.page ? [['suspects', 'Suspects']] : [])].map(([k, n]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
       let body = '';
       if (tab === 'words') body = WORD_ORDER.filter(w => this.chapter > 1 || !(w in WORDS2)).map(w => S.words.includes(w) ? `<div class="entry"><span class="k">${w}</span> &mdash; ${WORDS[w]}</div>` : `<div class="entry locked">? ? ? &mdash; a word Louis hasn\u2019t explained yet</div>`).join('');
       if (tab === 'clues') body = S.clues.length ? S.clues.map(c => `<div class="entry"><span class="k">${CLUES[c][0]}</span><br>${CLUES[c][1]}</div>`).join('') : '<p><i>No clues yet. Read things. Louis likes reading things.</i></p>';
       if (tab === 'gadgets') body = Object.entries(GADGETS).filter(([, g]) => (g.ch || 1) <= this.chapter).map(([k, g]) => S.gadgets.includes(k) ? `<div class="entry"><span class="k">${g.name}</span> &mdash; ${g.does}</div>` : `<div class="entry locked">? ? ? &mdash; not invented yet</div>`).join('');
       const box = this.open(`<h3>The Weissman Notebook</h3><div class="tabs">${tabs}</div>${body}`); this.closable(box);
-      box.querySelectorAll('.tab').forEach(t => tap(t, () => { this.audio.page(); if (t.dataset.t === 'board') { this.close(); this.handlers.board?.(); return; } render(t.dataset.t); }));
+      box.querySelectorAll('.tab').forEach(t => tap(t, () => { this.audio.page(); if (t.dataset.t === 'board' || t.dataset.t === 'suspects') { this.close(); this.handlers[t.dataset.t]?.(); return; } render(t.dataset.t); }));
     };
     this.audio.page(); render(tabName);
   }
@@ -262,7 +263,7 @@ export class UI {
   }
   // o (Chapter 2 onwards): { c: title/sub/sign, clue, extra: html for one more statistic, next: show "On to Chapter Two" }
   complete(S, mins, o = {}) {
-    const c = o.c || T.complete, ch = this.chapter, mine = w => (w in WORDS6 ? 6 : w in WORDS5 ? 5 : w in WORDS4 ? 4 : w in WORDS3 ? 3 : w in WORDS2 ? 2 : 1) === ch, words = WORD_ORDER.filter(mine);
+    const c = o.c || T.complete, ch = this.chapter, mine = w => (w in WORDS7 ? 7 : w in WORDS6 ? 6 : w in WORDS5 ? 5 : w in WORDS4 ? 4 : w in WORDS3 ? 3 : w in WORDS2 ? 2 : 1) === ch, words = WORD_ORDER.filter(mine);
     const gs = Object.entries(GADGETS).filter(([, g]) => (g.ch || 1) === ch), made = gs.filter(([k]) => S.gadgets.includes(k)).length;
     $('cTitle').textContent = c.title; $('cSub').textContent = c.sub; $('cSign').textContent = c.sign;
     $('cStats').innerHTML = `<div><b>${S.words.filter(mine).length}/${words.length}</b>big words</div><div><b>${made}/${gs.length}</b>inventions</div><div><b>${S.clues.length}</b>clues</div>${o.extra || ''}<div><b>${mins}</b>minutes of gloom</div>`;

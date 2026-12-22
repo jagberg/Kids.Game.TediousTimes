@@ -45,6 +45,28 @@ const R2 = [
   [50, [57, 60, 66], [[69, 1], [74, 1], [78, 1], [81, 1]]],
   [43, [58, 62, 67], [[79, 3], [null, 1]]],
 ];
+// Little Shade's own tune (Chapter Seven): a dusty, unhurried song in E minor for harmonica, plucked strings and somebody whistling. S1 is the song, S2 its answer.
+const S1 = [
+  [40, [59, 64, 67], [[71, 1.5], [74, .5], [76, 2]]],
+  [40, [59, 64, 67], [[79, 1], [76, .5], [74, .5], [71, 2]]],
+  [45, [60, 64, 69], [[72, 1], [71, .5], [69, .5], [67, 1], [69, 1]]],
+  [40, [59, 64, 67], [[71, 3], [null, 1]]],
+  [43, [59, 62, 67], [[74, 1.5], [76, .5], [79, 1], [78, 1]]],
+  [38, [57, 62, 66], [[74, 1], [71, .5], [69, .5], [66, 2]]],
+  [47, [59, 63, 66], [[69, 1], [71, 1], [75, 1], [71, 1]]],
+  [40, [59, 64, 67], [[76, 3], [null, 1]]],
+];
+const S2 = [
+  [48, [60, 64, 67], [[79, 1], [79, .5], [81, .5], [83, 1], [79, 1]]],
+  [43, [59, 62, 67], [[78, 1], [74, 1], [71, 2]]],
+  [38, [57, 62, 66], [[74, .5], [76, .5], [78, 1], [81, 1], [78, 1]]],
+  [40, [59, 64, 67], [[76, 3], [null, 1]]],
+  [48, [60, 64, 67], [[72, 1], [76, 1], [79, 1], [76, 1]]],
+  [45, [60, 64, 69], [[81, 1.5], [79, .5], [76, 2]]],
+  [47, [59, 63, 66], [[78, 1], [75, 1], [71, 1], [75, 1]]],
+  [40, [59, 64, 67], [[76, 2], [71, 1], [null, 1]]],
+];
+const shady = m => m === null ? null : m + ({ 7: 1, 0: 1, 2: 1 }[m % 12] || 0);        // E minor -> E major
 const sunny = m => m === null ? null : m + ({ 10: 1, 3: 1 }[m % 12] || 0);              // G minor -> G major
 const major = m => m === null ? null : m + ({ 5: 1, 10: 1, 0: 1 }[m % 12] || 0);       // D minor -> D major (for the lift)
 const eerie = m => m === null ? null : m - ({ 9: 1, 4: 1 }[m % 12] || 0);              // flatten the fifths: nothing sits right
@@ -299,6 +321,34 @@ export class Audio {
       const BT = 60 / 88, sec = L % 2 ? R2 : R1, [bass, chord] = sec[i]; this.note('triangle', bass, t, BT * 3.4, .36, 600); for (const m of chord) this.note('sine', sunny(m), t, BT * 3.8, .035, 2400, { attack: .5, hold: true });
       mel(sec, BT, (m, tt, d) => { this.box(sunny(m), tt, d, .1); this.acc(sunny(m), tt, d, .022); }); if (i % 4 === 0) this.note('sine', 91, t, BT * 3, .03, 6000, { attack: .005 }); return 4 * BT;
     }
+    // Little Shade. pluck: a string; harp: a harmonica, breathing; pipe: somebody whistling with their hands in their pockets
+    if (mood.startsWith('out')) {
+      const pluck = (m, tt, g = .16, d = .5, cut = 2200) => { this.note('triangle', m, tt, d, g, cut, { attack: .004 }); this.note('sawtooth', m, tt, d * .35, g * .22, cut * 1.3, { attack: .003 }); }, harp = (m, tt, d, g = .04) => { this.note('sawtooth', m, tt, d * .96, g, 1500, { detune: -5, hold: true, vib: 14, attack: .06 }); this.note('square', m, tt, d * .96, g * .45, 1100, { detune: 6, hold: true, attack: .07 }); }, pipe = (m, tt, d, g = .07) => this.note('sine', m + 12, tt, d * .95, g, 5000, { attack: .06, hold: true, vib: 22 }), can = (tt, g = .05, f = 2100) => this.noise(tt, .035, { type: 'bandpass', f, q: 5, gain: g, out: this.music });
+      const sec = L % 4 === 2 || (mood !== 'outback' && L % 2) ? S2 : S1, [bass, chord] = sec[i];
+      if (mood === 'outback') {                               // Main Street at noon: nobody is in a hurry
+        const BT = 60 / 92, sw = .62; pluck(bass, t, .34, .9, 900); pluck(bass + 7, t + 2 * BT, .22, .7, 900); if (i % 2) pluck(bass + 12, t + (3 + sw) * BT, .12, .4, 900);
+        for (const b of [1, 3]) chord.forEach((m, k) => pluck(m, t + b * BT + k * .014, .045, .28, 2600)); for (const b of [0, sw, 1, 2, 2 + sw, 3]) can(t + b * BT, b % 1 ? .022 : .045, b % 2 ? 2600 : 1500);
+        mel(sec, BT, (m, tt, d) => { if (L % 4 === 1) pipe(m - 12, tt, d); else if (L % 4 === 3) { pluck(m, tt, .15, d + .2); pluck(m - 12, tt, .06, d); } else harp(m, tt, d); }); return 4 * BT;
+      }
+      if (mood === 'outdusk') { const BT = 60 / 70; pluck(bass, t, .3, 1.6, 800); [chord[0], chord[1], chord[2], chord[1]].forEach((m, k) => pluck(m, t + (k + .5) * BT, .06, .8, 1800)); mel(sec, BT, (m, tt, d) => (L % 2 ? pipe(m - 12, tt, d, .05) : harp(m - 12, tt, d, .035))); return 4 * BT; }
+      if (mood === 'outnight') {                              // tiptoe: a bass string, half a tune, and crickets that stop when you listen
+        const BT = 60 / 84; pluck(bass, t, .36, .5, 500); pluck(bass + 7, t + 2 * BT, .18, .4, 500); if (i % 2) pluck(bass + 1, t + 3.5 * BT, .14, .3, 500); if (i % 4 === 0) this.note('sine', bass + 12, t, BT * 7, .04, 420, { attack: 2, hold: true, vib: 8 });
+        if (i % 2 === 0 || L % 3 === 2) mel(sec, BT, (m, tt, d) => pluck(m - 12, tt, .075, .3, 1100)); if (i % 4 !== 3) for (let k = 0; k < 5; k++) for (let q = 0; q < 3; q++) this.tone(t + k * .75 * BT + q * .045, .03, { f: 4300 + (k % 2) * 160, gain: .009, out: this.music }); return 4 * BT;
+      }
+      if (mood === 'outlake') { const BT = 60 / 48; if (i % 2 === 0) for (const m of [bass, bass + 7, chord[1]]) this.note('sine', m, t, BT * 7.6, .07, 900, { attack: 2.2, hold: true, vib: 5 }); mel(sec, BT, (m, tt, d) => this.glass(m, tt, d * 1.7, .06)); if (i % 4 === 2) for (let k = 0; k < 6; k++) this.box(chord[k % 3] + 12 * (k > 2), t + k * BT * .33, .9, .022); return 4 * BT; }
+      if (mood === 'outcosy' || mood === 'outcosynight') { const n = mood === 'outcosynight', BT = 60 / (n ? 62 : 94); pluck(bass, t, n ? .2 : .28, 1.0, 800); pluck(bass + 7, t + 2 * BT, .15, .9, 800); for (const b of [1, 3]) for (const m of chord) pluck(shady(m), t + b * BT, .032, .4, 2200); if (!n || i % 2 === 0) mel(sec, BT, (m, tt, d) => { if (L % 2 && !n) pipe(shady(m) - 12, tt, d, .045); else this.box(shady(m), tt, d, n ? .055 : .085); }); return 4 * BT; }
+      if (mood === 'outmine') {                               // going down: a drone, a drip, and a tune you only half hear
+        const BT = 60 / 52; if (i % 2 === 0) { this.note('sine', bass - 12, t, BT * 8, .2, 240, { attack: 1.8, hold: true }); this.note('sine', bass - 5, t + BT, BT * 6, .05, 380, { attack: 2, hold: true, vib: 18 }); } if (rnd() < .6) { const d = t + rnd() * 3 * BT; this.tone(d, .1, { f: 1900 + rnd() * 700, f2: 900, gain: .05, out: this.music }); } if (i % 4 < 2) mel(S1, BT, (m, tt) => pluck(eerie(m) - 12, tt, .06, .9, 900)); return 4 * BT;
+      }
+      if (mood === 'outcopy') {                               // the same song on a gramophone that is winding down, for people who can't hear it
+        const BT = 60 / 66, wob = Math.sin((L * 8 + i) * 1.3) * 34, o = { detune: wob, hold: true, attack: .03 }; this.note('triangle', bass, t, BT * .8, .3, 520, { detune: wob }); this.note('triangle', bass + 7, t + 2 * BT, BT * .7, .2, 520, { detune: wob }); for (const b of [1, 3]) for (const m of chord) this.note('square', shady(m), t + b * BT, BT * .4, .016, 1200, o); mel(sec, BT, (m, tt, d) => { this.note('square', shady(m), tt, d * .9, .032, 1300, o); this.note('sine', shady(m) + 12, tt, d * .9, .05, 2400, { ...o, vib: 30 }); }); this.noise(t, 4 * BT, { type: 'highpass', f: 4200, gain: .012, attack: .3, out: this.music }); if (i % 2) this.noise(t + 1.5 * BT, .02, { type: 'highpass', f: 2600, gain: .05, out: this.music }); return 4 * BT;
+      }
+      if (mood === 'outlittle') { const BT = 60 / 56; if (i % 2 === 0) this.note('sine', bass, t, BT * 7, .1, 400, { attack: 1.4, hold: true }); mel(i % 8 < 7 ? S1 : S2, BT, (m, tt, d) => this.box(i === 6 ? eerie(m) : m, tt, d * 1.2, .075)); return 4 * BT; }
+      if (mood === 'outdark') { const BT = 60 / 60; this.tone(t, .2, { f: 62, f2: 40, gain: .3, out: this.music }); this.tone(t + .3, .16, { f: 55, f2: 38, gain: .18, out: this.music }); can(t + 2 * BT, .06, 1700); can(t + 3 * BT, .04, 1300); if (i % 4 === 0) this.note('sine', 52, t, BT * 14, .05, 500, { attack: 3, hold: true, vib: 24 }); if (i % 4 === 2) pluck(58, t + BT, .06, 1.2, 900); return 4 * BT; }
+      if (mood === 'outdance') { const BT = 60 / 176; for (const b of [0, 2]) pluck(bass + (b ? 7 : 0), t + b * BT, .36, .4, 900); for (const b of [1, 3]) { chord.forEach(m => pluck(shady(m), t + b * BT, .06, .18, 2600)); can(t + b * BT, .1, 2300); } this.tone(t, .1, { f: 100, f2: 45, gain: .32, out: this.music }); mel(sec, BT, (m, tt, d) => { this.acc(shady(m), tt, d, .045); pluck(shady(m) + 12, tt, .06, .2, 3600); if (d >= 1) this.acc(shady(m) + 12, tt + d * BT * .5, d * .4, .02); }); return 4 * BT; }
+      if (mood === 'outheave') { const BT = 60 / 104; for (const b of [0, 2]) { this.tone(t + b * BT, .2, { f: 92, f2: 42, gain: .42, out: this.music }); pluck(bass, t + b * BT, .4, .6, 700); } for (const b of [1, 3]) { can(t + b * BT, .14, 1500); chord.forEach(m => pluck(m, t + b * BT, .06, .3, 2000)); } mel(sec, BT, (m, tt, d) => { harp(m, tt, d, .05); this.acc(m - 12, tt, d, .03); }); return 4 * BT; }
+      if (mood === 'outdawn') { const BT = 60 / 86; pluck(bass, t, .34, 2, 900); for (const m of chord) this.note('sine', shady(m), t, BT * 3.8, .035, 2400, { attack: .5, hold: true }); [0, 1, 2, 1].forEach((k, q) => pluck(shady(chord[k]) + 12, t + (q + .5) * BT, .05, .6, 3000)); mel(sec, BT, (m, tt, d) => { harp(shady(m), tt, d, .034); pipe(shady(m) - 12, tt, d, .045); }); if (i % 4 === 0) this.note('sine', 88, t, BT * 3, .025, 6000, { attack: .005 }); return 4 * BT; }
+    }
     return .5;                                                // 'silence'
   }
 
@@ -367,6 +417,18 @@ export class Audio {
   chirp(m, d = .22) { if (!this.ok) return; const f = hz(m), t = this.now; this.tone(t, d, { f: f * .92, f2: f * 1.05, gain: .2, attack: .02 }); this.tone(t, d, { f: f * 2, f2: f * 2.1, gain: .04, attack: .02 }); }
   snore() { if (!this.ok) return; const t = this.now; this.noise(t, 1.1, { type: 'bandpass', f: 170, f2: 330, q: 5, gain: .3, attack: .4 }); this.noise(t + 1.35, 1.0, { type: 'bandpass', f: 900, f2: 600, q: 4, gain: .06, attack: .3 }); }
   brakes() { if (!this.ok) return; const t = this.now; for (const [f, g] of [[2100, .05], [2630, .035], [1570, .04]]) this.tone(t, 3.4, { type: 'sawtooth', f, f2: f * .82, gain: g, attack: .5 }); this.noise(t, 3.6, { type: 'bandpass', f: 2600, f2: 700, q: 1, gain: .22, attack: .4 }); this.noise(t + 3.2, 2.4, { type: 'highpass', f: 2600, gain: .22, attack: .1 }); }
+  // ---------- Little Shade (Chapter Seven) ----------
+  tapwall(g = 1) { if (!this.ok || g <= .02) return; const t = this.now; this.noise(t, .035, { type: 'bandpass', f: 1250, q: 3, gain: .75 * g }); this.tone(t, .07, { type: 'triangle', f: 330, f2: 210, gain: .3 * g }); this.tone(t + .012, .12, { f: 150, f2: 96, gain: .16 * g }); }
+  slurp() { if (!this.ok) return; const t = this.now; this.noise(t, .42, { type: 'bandpass', f: 500, f2: 2300, q: 4, gain: .3, attack: .16 }); this.noise(t + .3, .16, { type: 'bandpass', f: 2400, f2: 900, q: 5, gain: .2 }); this.tone(t + .4, .07, { f: 420, f2: 190, gain: .12 }); }
+  hic() { if (!this.ok) return; const t = this.now; this.tone(t, .09, { f: 620, f2: 1450, gain: .22 }); this.tone(t + .075, .06, { f: 1150, f2: 760, gain: .12 }); }
+  pop7() { if (!this.ok) return; const t = this.now; this.tone(t, .1, { f: 240, f2: 980, gain: .4 }); this.noise(t + .05, .5, { type: 'lowpass', f: 1500, f2: 260, gain: .3 }); }
+  meh() { if (!this.ok) return; const c = this.ctx, t = this.now, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(400, t); o.frequency.linearRampToValueAtTime(330, t + .65); l.frequency.value = 17; lg.gain.value = 26; l.connect(lg).connect(o.frequency); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 1.6; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .05); g.gain.linearRampToValueAtTime(.13, t + .45); g.gain.linearRampToValueAtTime(0, t + .68); o.connect(f).connect(g).connect(this.sfx); o.start(t); l.start(t); o.stop(t + .7); l.stop(t + .7); }
+  sniff() { if (!this.ok) return; const t = this.now; for (const d of [0, .17]) this.noise(t + d, .13, { type: 'highpass', f: 1800, f2: 3600, gain: .13, attack: .05 }); }
+  bus() { if (!this.ok) return; const t = this.now; this.noise(t, 4.4, { f: 180, f2: 420, gain: .4, attack: .3 }); for (let i = 0; i < 34; i++) this.tone(t + i * .11 * (1 - i * .006), .07, { type: 'sawtooth', f: 58 + i * 1.4, gain: .11 * (1 - i / 40) }); }
+  flash7() { if (!this.ok) return; const t = this.now; this.noise(t, .05, { type: 'highpass', f: 1500, gain: .8 }); this.noise(t + .03, .7, { type: 'highpass', f: 3200, gain: .22 }); this.tone(t + .1, 1.6, { f: 5200, f2: 9800, gain: .018, attack: .3 }); }
+  hum7() { if (!this.ok) return; const t = this.now; let d = 0; for (const [m, b] of [[64, .4], [67, .2], [69, .6], [67, .3], [64, .3], [62, .9]]) { this.note('sine', m - 12, t + d, b * 1.1, .12, 700, { out: this.sfx, attack: .06, hold: true, vib: 16 }); d += b; } }
+  millcreak(g = .4) { if (!this.ok || g <= .02) return; const t = this.now; for (const [d, f] of [[0, 640], [.5, 520]]) { this.tone(t + d, .34, { type: 'triangle', f, f2: f * 1.22, gain: .05 * g, attack: .08 }); this.noise(t + d, .3, { type: 'bandpass', f: f * 2.4, q: 14, gain: .12 * g, attack: .08 }); } }
+  bell7(g = 1) { if (!this.ok) return; const t = this.now; for (const [f, a, d] of [[147, 1, 4.6], [294, .6, 3.8], [349, .42, 3.2], [441, .3, 2.6], [588, .24, 2], [882, .1, 1.2]]) this.tone(t, d, { f, gain: .34 * g * a }); this.noise(t, .07, { f: 2600, gain: .3 * g }); }
   // looping beds: lift hum, whispers, rain, the train's rumble, the wind. level 0 switches them off.
   bed(name, level) {
     if (!this.ctx) return; const c = this.ctx; this.beds ||= {};

@@ -19,14 +19,14 @@ const Q = new URLSearchParams(location.search);
 // Safari can keep an old index.html and load newer game code (or the reverse), which breaks the title screen.
 // The page and the code each carry a build number; on a mismatch, reload once at a fresh address to fetch the page again.
 // Bump BUILD here AND data-build in index.html together whenever a release changes both.
-const BUILD = '6.1';
+const BUILD = '7';
 if (document.documentElement.dataset.build !== BUILD) {
   if (!sessionStorage.getItem('tt-rebuild')) { sessionStorage.setItem('tt-rebuild', '1'); Q.set('v', Date.now()); location.replace(location.pathname + '?' + Q); }
   else document.getElementById('loadmsg').textContent = 'The game has been updated. Please close this tab and open the game again.';
   throw new Error('stale page');
 }
 sessionStorage.removeItem('tt-rebuild');
-if (Q.has('reset')) { try { for (const k of ['tt-save-v1', 'tt-save-ch2', 'tt-ch2', 'tt-save-ch3', 'tt-ch3', 'tt-save-ch4', 'tt-ch4', 'tt-save-ch5', 'tt-ch5', 'tt-save-ch6', 'tt-ch6', 'tt-ch7', 'tt-last', 'tt-mind']) localStorage.removeItem(k); } catch { /* nothing to clear */ } }
+if (Q.has('reset')) { try { for (const k of ['tt-save-v1', 'tt-save-ch2', 'tt-ch2', 'tt-save-ch3', 'tt-ch3', 'tt-save-ch4', 'tt-ch4', 'tt-save-ch5', 'tt-ch5', 'tt-save-ch6', 'tt-ch6', 'tt-save-ch7', 'tt-ch7', 'tt-ch8', 'tt-last', 'tt-mind']) localStorage.removeItem(k); } catch { /* nothing to clear */ } }
 const showError = msg => { const m = document.getElementById('loadmsg'); if (m && document.getElementById('title').style.display !== 'none') m.textContent = 'Something went wrong: ' + msg; };
 addEventListener('error', e => showError(e.message)); addEventListener('unhandledrejection', e => showError(e.reason?.message || e.reason));
 
@@ -65,19 +65,21 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .5, .5, .9));
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, magic: { value: 0 }, flash: { value: 0 }, tk: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, magic: { value: 0 }, flash: { value: 0 }, tk: { value: 0 },
+    tint: { value: new THREE.Vector3(.94, 1, .9) }, drain: { value: .22 }, vig: { value: 1 }, heat: { value: 0 }, hz: { value: .5 } },          // the look of a place: Chapter Seven is dry and bright (outback.js)
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float time, magic, flash, tk; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time, magic, flash, tk, drain, vig, heat, hz; uniform vec3 tint; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 uv = vUv; if (heat > .01) { float b = exp(-pow((uv.y - hz) * 26., 2.)) * heat; uv.x += (sin(uv.y * 310. - time * 5.) + sin(uv.y * 190. + time * 3.3)) * .00036 * b; uv.y += sin(uv.x * 60. + time * 4.) * .0005 * b; }   // hot air, wobbling along the horizon
+      vec3 c = texture2D(tDiffuse, uv).rgb;
       float l = dot(c, vec3(.299, .587, .114));
-      c = mix(c, vec3(l), .22);                                   // drain the colour
-      c *= vec3(.94, 1.0, .9);                                    // sickly green
+      c = mix(c, vec3(l), drain);                                 // drain the colour
+      c *= tint;                                                  // sickly green, mostly
       c = mix(c, vec3(l) * vec3(.85, .65, 1.4), magic);           // mind-reading purple
       vec2 d = vUv - .5; float r = dot(d, d);
-      c *= 1. - r * 1.0;                                          // vignette
+      c *= 1. - r * vig;                                          // vignette
       c += vec3(.75, .35, 1.) * tk * (r * .85 + .03 + .02 * sin(time * 9.));   // telekinesis glow, from the edges in
       c += flash * vec3(.8, .88, 1.);                             // lightning
       c += (h(floor(vUv * 900.) + time) - .5) * .06 * (.4 + l);   // film grain
@@ -134,7 +136,7 @@ function stageState(name) {
   };
   requestAnimationFrame(frame);
 
-  const chq = !staged && ({ 2: 'ch2', 3: 'ch3', 4: 'ch4', 5: 'ch5', 6: 'ch6' })[Q.get('chapter')];        // ?chapter=2 to 6 jumps straight in
+  const chq = !staged && ({ 2: 'ch2', 3: 'ch3', 4: 'ch4', 5: 'ch5', 6: 'ch6', 7: 'ch7' })[Q.get('chapter')];        // ?chapter=2 to 7 jumps straight in
   if (!staged && !chq) { game.preview(); ui.fade(false, 1400); }
   const mode = staged ? 'continue' : chq || await ui.title(game.titleInfo());
   if (staged || chq) audio.start();

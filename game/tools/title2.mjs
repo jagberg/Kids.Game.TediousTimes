@@ -23,7 +23,7 @@ try {
   await page.eval(`(localStorage.setItem('tt-save-ch3', JSON.stringify({ ...__tt.game.fresh(), done: true })), localStorage.setItem('tt-ch3', '1'), location.replace('${BASE}'), 0)`);
   await sleep(1500); await page.waitFor(`window.__tt && !document.getElementById('titleBtns').hidden`, 60000, 'title, Chapter 3 done');
   assert.equal(await openCh(4), true, 'Chapter Four offered once Chapter 3 is done');
-  assert.match(await page.eval(`document.querySelector('#title .small').textContent`), /eight chapters.*version 6\.1 \(chapters 1 to 6\)/);
+  assert.match(await page.eval(`document.querySelector('#title .small').textContent`), /eight chapters.*version 7 \(chapters 1 to 7\)/);
   await look(4); await press('go');
   await page.waitFor(`__tt.game.area?.id === 'lhall' && __tt.game.chapN === 4`, 60000, 'chapter 4 started from the title');
   await page.eval(`(localStorage.removeItem('tt-save-ch4'), localStorage.removeItem('tt-ch4'), location.replace('${BASE}?chapter=3'), 0)`);
@@ -54,19 +54,36 @@ try {
   assert.match(await page.eval(`document.getElementById('btnNext').textContent`), /Chapter Six/);
   await page.eval(`(document.getElementById('btnNext').click(), 0)`);
   await page.waitFor(`__tt.game.chapN === 6 && ['halt', 'sleeping'].includes(__tt.game.area?.id)`, 60000, 'chapter 6 started from the Chapter 5 complete screen');
+  // Chapter Seven: the same again, from the title and from the Chapter 6 complete screen
+  for (const kept of [true, false]) {
+    await page.eval(`(localStorage.removeItem('tt-save-ch7'), localStorage.removeItem('tt-ch7'), localStorage.setItem('tt-ch6', '1'), localStorage.setItem('tt-save-ch6', JSON.stringify({ ...__tt.game.fresh(), done: true, marker: 6 })), location.replace('${BASE}?m=${kept}'), 0)`);
+    await sleep(1500); await page.waitFor(`window.__tt && !document.getElementById('titleBtns').hidden`, 60000, 'title, Chapter 6 done');
+    if (!kept) { await page.eval(`(localStorage.setItem('tt-ch7', '1'), localStorage.removeItem('tt-save-ch6'), location.replace('${BASE}?m2'), 0)`); await sleep(1500); await page.waitFor(`window.__tt && !document.getElementById('titleBtns').hidden`, 60000, 'title, Chapter 6 done and cleared'); }
+    assert.equal(await openCh(7), true, 'Chapter Seven offered once Chapter 6 is done (save kept: ' + kept + ')');
+  }
+  await look(7); await press('go');
+  await page.waitFor(`__tt.game.area?.id === 'street' && __tt.game.chapN === 7`, 60000, 'chapter 7 started from the title');
+  await page.eval(`(localStorage.removeItem('tt-save-ch7'), localStorage.removeItem('tt-ch7'), location.replace('${BASE}?chapter=6'), 0)`);
+  await sleep(1500); await page.waitFor(`window.__tt && __tt.game.chapN === 6 && __tt.game.area`, 60000, 'chapter 6');
+  await page.eval(`(import('./js/chapter6.js').then(m => m.showComplete(__tt.game)), 0)`);
+  await page.waitFor(`document.getElementById('complete').style.display === 'flex' && !document.getElementById('btnNext').hidden`, 30000, 'Chapter 6 complete screen');
+  assert.match(await page.eval(`document.getElementById('btnNext').textContent`), /Chapter Seven/);
+  await page.eval(`(document.getElementById('btnNext').click(), 0)`);
+  await page.waitFor(`__tt.game.chapN === 7 && __tt.game.area?.id === 'street'`, 60000, 'chapter 7 started from the Chapter 6 complete screen');
+  await page.eval(`(localStorage.removeItem('tt-save-ch7'), localStorage.removeItem('tt-ch7'), 0)`);
   // the big button carries on with the last chapter played, not simply the newest one; starting again asks first, and "keep" keeps
-  await page.eval(`(() => { const s = (k, o) => localStorage.setItem(k, JSON.stringify({ ...__tt.game.fresh(), ...o })); for (const n of [2, 3, 4, 5, 6]) localStorage.setItem('tt-ch' + n, '1');
-    __tt.game.save = () => {}; s('tt-save-v1', { done: true }); localStorage.removeItem('tt-save-ch2'); s('tt-save-ch4', { done: true }); s('tt-save-ch5', { done: true, marker: 5 }); localStorage.removeItem('tt-save-ch3'); localStorage.removeItem('tt-save-ch6'); location.replace('${BASE}?chapter=3'); })()`);
+  await page.eval(`(() => { const s = (k, o) => localStorage.setItem(k, JSON.stringify({ ...__tt.game.fresh(), ...o })); for (const n of [2, 3, 4, 5, 6]) localStorage.setItem('tt-ch' + n, '1'); localStorage.removeItem('tt-ch7');
+    __tt.game.save = () => {}; s('tt-save-v1', { done: true }); localStorage.removeItem('tt-save-ch2'); s('tt-save-ch4', { done: true }); s('tt-save-ch5', { done: true, marker: 5 }); localStorage.removeItem('tt-save-ch3'); localStorage.removeItem('tt-save-ch6'); localStorage.removeItem('tt-save-ch7'); location.replace('${BASE}?chapter=3'); })()`);
   await sleep(1500); await page.waitFor(`window.__tt && __tt.game.chapN === 3 && __tt.game.area`, 60000, 'chapter 3 in progress');
   await page.eval(`(__tt.game.S.marker = 33, __tt.game.save(), __tt.game.save = () => {}, location.replace('${BASE}'), 0)`);
   await sleep(1500); await page.waitFor(`window.__tt && !document.getElementById('titleBtns').hidden`, 60000, 'title, mixed'); await sleep(1500); if (process.env.SHOTS) await page.shot('screenshots/title-home.jpg');
   assert.deepEqual(await page.eval(`[${el('btnPlay')}.textContent, ${el('titleSub')}.textContent]`), ['Carry on', 'Chapter Three \u00b7 The Serpentarium']);
-  await shelf(); assert.deepEqual(await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(state)), ['\u2713 Finished', '\u2713 Finished', 'In progress', '\u2713 Finished', '\u2713 Finished', 'Ready to start', 'Not written yet', 'Not written yet']);
+  await shelf(); assert.deepEqual(await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(state)), ['\u2713 Finished', '\u2713 Finished', 'In progress', '\u2713 Finished', '\u2713 Finished', 'Ready to start', 'Not open yet', 'Not written yet']);
   if (process.env.SHOTS) await page.shot('screenshots/title-shelf.jpg'); await look(3); if (process.env.SHOTS) await page.shot('screenshots/title-pick.jpg');
   await press('ask'); if (process.env.SHOTS) await page.shot('screenshots/title-sure.jpg'); assert.match(await page.eval(`${el('pick')}.textContent`), /will be lost/); await press('keep');
   assert.equal(await page.eval(`JSON.parse(localStorage.getItem('tt-save-ch3')).marker`), 33, 'place kept'); await page.eval(`(${el('shelfX')}.click(), 0)`); assert.equal(await page.eval(`${el('shelf')}.hidden && !__tt.game.playing`), true, 'the cross goes back');
   await shelf(); await look(3); await press('ask'); await press('again'); await page.waitFor(`__tt.game.playing && __tt.game.chapN === 3 && __tt.game.area`, 60000, 'chapter 3 again');
   assert.deepEqual(await page.eval(`[JSON.parse(localStorage.getItem('tt-save-ch3')).marker ?? null, JSON.parse(localStorage.getItem('tt-save-ch5')).marker]`), [null, 5], 'only Chapter Three was wiped');
   const errs = page.errors.filter(x => !x.includes('favicon')); assert.deepEqual(errs, []);
-  console.log('OK title screen: carry on, chapter shelf (2, 4, 5 and 6), start again asks first, and Chapters 3 and 5 lead on to the next');
+  console.log('OK title screen: carry on, chapter shelf (2, 4, 5, 6 and 7), start again asks first, and Chapters 3, 5 and 6 lead on to the next');
 } catch (e) { console.log('FAILED', e.message); process.exitCode = 1; } finally { b.close(); }

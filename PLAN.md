@@ -67,6 +67,7 @@ Presley, the screen goes quiet, the heart glows, and telekinesis triggers.
 | 4 | Wailing Window House | **Cousin Barnaby**, a lighthouse keeper who talks to the fog |
 | 5 | The Clockwork Works | **Lorinda**, a kind toy-mender |
 | 6 | The Moonlight Rattler | **Mrs Claire**, kind and soft, in the cabin next door |
+| 7 | Little Shade | A surprise: kind, but does not believe the children at first |
 
 ## 4. Core gameplay loop (each chapter)
 
@@ -169,7 +170,7 @@ Great-Aunt Ottilie, who collects creatures that glow in the dark.
 
 My daughter asked for more chapters. Decided with her:
 
-- **8 chapters in all.** Chapters 1 to 6 are built. Chapter 7 is not invented yet.
+- **8 chapters in all.** Chapters 1 to 7 are built.
 - **The big secret (why Baron Vexmoor wants the Weissmans) moves to Chapter 8**, the last chapter. Every chapter before it leaves one clue. This replaces every earlier mention of the secret being revealed in Chapter 4.
 - The title screen says "four chapters" and needs changing to eight.
 
@@ -280,6 +281,40 @@ Keep it original: no murder mystery on the train, and nothing that echoes a scen
 - **Passengers:** she had no favourite, unlike the houses in Chapter 5. Go back to visits where she knows what each person needs and gives them something.
 - **Length:** 61 minutes. Keep aiming for an hour.
 - **Fixed:** the glowing floor trail works in every chapter and goes round walls and furniture, and the coat-stand goal, hint and Clue now name the exact end of the carriage.
+
+## 5m. Chapter 7: Little Shade (designed with my daughter, built)
+
+A tiny, boiling hot, dusty town in the middle of the Australian outback: red dirt, a huge sky, heat shimmer, wonky tin-roofed houses, some homes dug underground. Days are blazing, nights are cold, black and full of stars and odd noises. The last chapter before the big secret.
+
+| | |
+|---|---|
+| The problem | **One by one, things start disappearing.** First small things (a teaspoon, one boot, a hat), then bigger ones (a bike, a front door, the town bell), then a whole house, leaving a neat square in the dirt |
+| The mission | Go house to house, find out what each person has lost, track it down and bring it back. Each person is different and needs something different (her favourite kind of play) |
+| Forbidden place | **The old opal mine** on the edge of town, which nobody will talk about. What is inside is a surprise |
+| Alia | A tiny girl, little like Presley, and her friend. She can **find** lost things (she knows where a thing has been) and **teleport everybody**, holding hands, in a puff of red dust, to a place already visited. 3 times per day in the story, topped up by sleeping |
+| Safe place | A small, cool **underground home** with round walls, cushions and cold lemonade. Who lives there is a surprise |
+| Nobody believes them | Her request, so that it is not too easy. Even the kind grown-up only thinks they have a wonderful imagination. They need real proof, and being believed is a big moment |
+| The Baron's helper | **The House Inspector** (her idea). By day a polite man with a clipboard who taps on everyone's walls. By night he creeps about with a lantern: tap, tap, tap. He walks **kind of fast**. Same fair rules: heard and seen first, never catches from behind |
+| Getting caught | He takes them **to the Baron**: a pitch-dark room, a lamp in their eyes and only his voice, so the disguise is safe. He holds the worst job interview in the world while loudly eating ice cream (a family joke). The questions are different each time, and every answer delights him. The creepy part: he always knows one thing about them that nobody should. They escape every time, it is short, and it does not use up a teleport |
+| What the Baron does | A different short scene each time, funniest first and creepier as they go: **the Disguise Box** (her pick, so it comes first: everybody must put on a fake moustache, Presley eats hers, and Malina and Louis are still wearing theirs until the next morning, which people in town politely mention), the Job Interview, Evil Laugh Practice (marks out of ten, Presley wins), the Uniform Fitting (all the wrong sizes), the Sneaking Lesson (he trips over a bucket), the Bedtime Story (the last page is missing), the Contract (their names in their own handwriting), the Quiet One (no ice cream, no talking, only breathing and a whispered name). **The Family Photo** (a flash, and for one second somebody else is standing behind them) is the best one, so it happens in the story for certain, caught or not: she is rarely caught and would otherwise miss it |
+| Suspects | The suspects page, with everybody in town discussing everybody else. Hard, but fair |
+| Places | 1 The underground home. 2 The Main Street and its houses. 3 The General Store, emptier every day. 4 The Pub With No Chairs (lemonade only). 5 The Railway Station where no train stops. 6 The Windmill and the dry creek. 7 The Salt Lake, white and silent at night. 8 The Forbidden Opal Mine |
+| Presley | Mind-read once per real day. The Courageous Clues, now with the glowing trail |
+| Inventions | **The Vanishing Cape** and Presley's rule carry over. The new ones are a surprise |
+| Surprises | **The Baron's disguise, the kind grown-up, the inventions, the mine and the ending** (details in SECRET.md). He escapes at the end, as always |
+| Rules carried over | Every goal names the exact place. Anything that looks like it opens, opens. Locked doors open before the end. Creepy things big enough to notice |
+| Secret | One clue towards the Chapter 8 secret, and no hint of the answer |
+
+**The story in order** (she has seen this version, so keep to it):
+
+1. **Day 1:** they arrive in the heat, meet Alia and settle into the underground home. Small things are missing. First house visits, first lost things found, and the suspects page opens.
+2. **Night 1:** tap, tap, tap. The first sneak past the House Inspector.
+3. **Day 2:** bigger things are gone. Everybody has a theory and blames somebody else. Nobody believes the children.
+4. **Night 2:** out to the Salt Lake in the moonlight. The Family Photo happens.
+5. **Day 3:** a whole house is gone. All the tracks lead to the mine.
+6. **Night 3:** into the Forbidden Opal Mine, the proof, naming the Baron, and the ending.
+
+Keep it original: no village of crows, no council of elders, no list of town rules, no carnival. Treat the outback with respect: no Aboriginal stories, sacred places, art or objects used as props or decoration.
 
 ## 6. Technical plan
 

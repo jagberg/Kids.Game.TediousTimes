@@ -41,7 +41,7 @@ export class CameraRig {
   }
   snap(target) { this.cur = this.dist; this.cam.position.set(target.x + Math.sin(this.yaw) * this.dist, 1.4 + this.pitch * 2.2, target.z + Math.cos(this.yaw) * this.dist); const ld = this.lead || 0; this._l = V(target.x - Math.sin(this.yaw) * ld, 1.2 + ld * .06, target.z - Math.cos(this.yaw) * ld); }
   // Film shots. cut() jumps; move() glides and resolves when it arrives.
-  cut(pos, look, fov = 50) { this.mode = 'cine'; this.tw?.res(); this.tw = null; this.pos.set(...pos); this.look.set(...look); this.fov = fov; }
+  cut(pos, look, fov = 50) { this.mode = 'cine'; this.tw?.res(); this.tw = null; this.pos.set(...pos); this.look.set(...look); this._l = this.look.clone(); this.fov = fov; }   // (a move() straight after a cut starts from the new view, not from the last one)
   move(pos, look, dur = 2, fov = 50) {
     this.tw?.res();
     const p0 = this.mode === 'cine' ? this.pos.clone() : this.cam.position.clone(), l0 = (this._l || this.look).clone(); this.mode = 'cine';
