@@ -1,0 +1,18 @@
+/* b3.css — the panels of "The Smallest House in the World" */
+.b3items { display: flex; flex-wrap: wrap; gap: 12px; }
+.b3item { min-width: 150px; min-height: 64px; padding: 10px 16px; font: 18px Georgia, serif; color: #2a1a0c; background: #f3e7c6; border: 2px solid #8a6a3a; border-radius: 12px; }
+.b3item span { font-size: 30px; margin-right: 8px; vertical-align: middle; }
+.b3item:active, .b3opt:active { transform: scale(.96); }
+.b3row { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(90, 60, 20, .25); }
+.b3row img { width: 58px; height: 58px; border-radius: 50%; border: 2px solid #8a6a3a; }
+.b3row b { display: block; } .b3row.done { opacity: .6; }
+#panelBox.b3maker { max-width: 920px; width: 92vw; }
+.b3face { display: flex; gap: 22px; }
+.b3see { flex: 0 0 42%; text-align: center; } .b3see img { width: 100%; border-radius: 18px; border: 4px solid #8a6a3a; display: block; } .b3see b { display: block; min-height: 34px; font-size: 26px; margin: 8px 0; }
+.b3pick { flex: 1; min-width: 0; } .b3tabs, .b3opts { display: flex; flex-wrap: wrap; gap: 8px; } .b3opts { margin: 16px 0; min-height: 124px; align-content: flex-start; }
+.b3tab, .b3opt { min-height: 52px; min-width: 52px; padding: 8px 14px; font: 17px Georgia, serif; border-radius: 12px; border: 2px solid #8a6a3a; background: #e6d6ae; color: #2a1a0c; }
+.b3tab.on { background: #6a4322; color: #fff4d8; } .b3opt { background: #f7edd2; } .b3opt.on { outline: 4px solid #c0392b; outline-offset: 1px; }
+.b3opts.col .b3opt { width: 60px; height: 60px; border-radius: 50%; } .b3ok:disabled { opacity: .5; } .b3tip { font-style: italic; margin: 6px 0 14px; }
+@media (max-width: 700px) { .b3face { flex-direction: column; } .b3see { flex: none; } .b3see img { max-width: 260px; margin: 0 auto; } }
+.b3ask { display: flex; flex-wrap: wrap; gap: 14px; } .b3ask .b3opt { min-width: 120px; min-height: 64px; font-size: 21px; } .b3ask.cloth i { display: block; width: 104px; height: 84px; border-radius: 8px; margin: 4px auto 8px; }
+.b3tune { text-align: center; } .b3say { min-height: 30px; font-size: 21px; font-style: italic; } .b3keys { display: flex; gap: 8px; justify-content: center; margin: 12px 0; } .b3key { flex: 1; max-width: 104px; height: 190px; padding-top: 110px; font-size: 32px; color: #6a4322; background: linear-gradient(#fffaf0, #efe2c4 85%, #cdbb94); border: 2px solid #5a3c1c; border-radius: 4px 4px 14px 14px; } .b3key.lit { background: linear-gradient(#ffe9a8, #ffc850); transform: translateY(5px); } .b3dots { font-size: 24px; letter-spacing: 4px; margin: 8px 0 14px; }
