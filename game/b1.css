@@ -1,0 +1,11 @@
+/* The Longest Night: the music-box puzzle */
+.b1tune .b1pins{display:flex;gap:14px;justify-content:center;margin:14px 0 18px}
+.b1tune .b1pins i{width:22px;height:22px;border-radius:50%;background:#2a2018;box-shadow:inset 0 2px 5px #000a;transition:background .2s,transform .2s}
+.b1tune .b1pins i.on{background:#e9b949;box-shadow:0 0 14px #e9b94999;transform:scale(1.15)}
+.b1tune .b1pins i.no{background:#a4473c}
+.b1tune .b1keys{display:flex;gap:14px;justify-content:center;margin-bottom:16px}
+.b1tune .b1key{width:92px;height:104px;border:2px solid #7a5a34;border-radius:18px;background:linear-gradient(#efe0b8,#cdb47e);color:#3a2616;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 5px 0 #7a5a34;touch-action:manipulation}
+.b1tune .b1key b{font-size:38px;line-height:1.1}
+.b1tune .b1key small{min-height:16px;font-size:14px;opacity:.75}
+.b1tune .b1key.on,.b1tune .b1key:active{background:linear-gradient(#ffe9a8,#f0c050);transform:translateY(4px);box-shadow:0 1px 0 #7a5a34,0 0 22px #ffd76a}
+.b1photo{display:block;order:9;width:min(270px,56vw);margin:4px calc(50% - min(142px,29vw)) 6px;border:7px solid #efe6d2;border-bottom-width:22px;box-shadow:0 6px 18px #0009;transform:rotate(-1.5deg)}
