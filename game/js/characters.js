@@ -533,11 +533,13 @@ export function makeVillain() {
 
 // ---------- the supporting cast: one builder for any grown-up or child ----------
 // o: { kid, s (overall size), skin, coat, coatD, len (coat: 0 jacket .. 1 to the ankles), legs, shoe: 'round'|'boot'|'welly'|'point'|'slipper', shoeC,
+//      wide (body width), c (bone lengths to change), noHair, deco(P, c, pup): add anything else, bone by bone,
 //      hair, style: 'short'|'long'|'bun'|'bald'|'curly'|'plaits', hat: colour, hatKind: 'cap'|'brim'|'beret'|'woolly', glasses, beard, apron, scarf, iris }
 export function makePerson(o = {}) {
   const kid = !!o.kid;
   const c = kid ? { ...KID, s: o.s ?? 1, stride: 1.1, walk: 2.4 }
     : { hipY: .98, thigh: .5, shin: .46, hipW: .08, shW: .19, shY: .52, neckY: .62, upper: .31, fore: .29, R: .15, headY: .2, eyeH: 1.78, s: o.s ?? 1, stride: 1.2, walk: 2.3, swing: .35, blob: 1.2 };
+  Object.assign(c, o.c);
   const SKIN = o.skin ?? 0xe4c6a8, COAT = o.coat ?? 0x5a4a3a, COAT_D = o.coatD ?? 0x2e241c, LEGS = o.legs ?? 0x34343c, HAIR = o.hair ?? 0x4a3020, SHOE = o.shoeC ?? 0x2a1c14;
   const p = new Puppet(c, (P, c, pup) => {
     const R = c.R, cy = c.headY, h = P.head, sk = { kind: 'skin', jitter: .03 }, sh = { kind: 'shiny', jitter: .05 };
@@ -549,7 +551,7 @@ export function makePerson(o = {}) {
     pup.addEyes(P, c, { iris: o.iris ?? 0x5a7a5a, r: kid ? .25 : .22, x: .37, y: .1, z: .7, lidColor: SKIN, liner: 0x2a1a14, brow: o.style === 'bald' ? 0x8a8a8a : HAIR, browY: .4 });
     pup.addMouth(c, { y: kid ? -.42 : -.55, z: .86, w: .13 });
     const hair = { bottom: new THREE.Color(HAIR).multiplyScalar(.55).getHex(), jitter: .12 }, st = o.style || 'short';
-    if (st !== 'bald') h.add(new THREE.SphereGeometry(1.07 * R, 18, 10, 0, PI * 2, 0, st === 'short' ? 1.25 : 1.5), HAIR, mat4(0, cy + .03 * R, -.03 * R, -.3, 0, 0, .98, 1.12, 1), hair);
+    if (o.noHair) { /* the hat, cap or deco covers it */ } else if (st !== 'bald') h.add(new THREE.SphereGeometry(1.07 * R, 18, 10, 0, PI * 2, 0, st === 'short' ? 1.25 : 1.5), HAIR, mat4(0, cy + .03 * R, -.03 * R, -.3, 0, 0, .98, 1.12, 1), hair);
     else for (const sg of [1, -1]) h.sph(.3 * R, 0x9a9a92, sg * .85 * R, cy + .15 * R, -.2 * R, .5, .8, 1, hair);
     if (st === 'long') h.add(new THREE.CylinderGeometry(.9 * R, 1.0 * R, 1.6 * R, 14, 1, true, H + .6, PI * 2 - 1.2), HAIR, mat4(0, cy - .55 * R, -.05 * R), hair);
     if (st === 'bun') h.sph(.42 * R, HAIR, 0, cy + 1.1 * R, -.5 * R, 1, 1, 1, hair);
@@ -565,7 +567,7 @@ export function makePerson(o = {}) {
       if (hk === 'woolly') { h.add(new THREE.SphereGeometry(1.1 * R, 16, 8, 0, PI * 2, 0, 1.5), o.hat, mat4(0, cy + .15 * R, 0, -.1)); h.sph(.3 * R, 0xe8e2d0, 0, cy + 1.3 * R, 0); }
     }
     // body: a coat (or dress) that reaches len of the way to the floor
-    const t = P.torso, L = kid ? -(.13 + (o.len ?? .2) * .4) : -(.25 + (o.len ?? .3) * .72), W = kid ? 1 : 1.12;
+    const t = P.torso, L = kid ? -(.13 + (o.len ?? .2) * .4) : -(.25 + (o.len ?? .3) * .72), W = (kid ? 1 : 1.12) * (o.wide || 1);
     t.lathe([[.21 * W + (kid ? 0 : .08) * (o.len ?? .3), L], [.2 * W, L * .55], [.17 * W, -.02], [.16 * W, .14], [.175 * W, kid ? .32 : .42], [.15 * W, kid ? .4 : .52], [.08, kid ? .45 : .6], [.065, kid ? .47 : .63]], COAT, 0, 0, 0, .8, { bottom: COAT_D });
     if (o.apron) t.box(.26 * W, -L + (kid ? .3 : .4), .02, o.apron, 0, (L + (kid ? .3 : .4)) / 2, .15 * W, -.05);
     if (o.scarf) t.tor(.09, .04, o.scarf, 0, kid ? .44 : .6, 0, H, 0, 0, undefined, PI * 2, 1, 1, 1.25);
@@ -579,8 +581,9 @@ export function makePerson(o = {}) {
       else if (shoe === 'welly') { S2.cyl(.075, .07, .34, SHOE, 0, sy + .16, 0); S2.cap(.07, .12, SHOE, 0, sy, -.03, -H, 0); }
       else if (shoe === 'boot') { S2.cyl(.062, .06, .16, SHOE, 0, sy + .06, 0); S2.box(.12, .06, .24, SHOE, 0, sy - .02, .05); }
       else if (shoe === 'slipper') S2.sph(.065, SHOE, 0, sy, .06, 1, .6, 1.7);
-      else S2.cap(.055, .11, SHOE, 0, sy, -.03, -H, 0);
+      else if (shoe !== 'none') S2.cap(.055, .11, SHOE, 0, sy, -.03, -H, 0);
     }
+    o.deco?.(P, c, pup);
   });
   p.shoeKind = o.shoe || 'round';
   return p;

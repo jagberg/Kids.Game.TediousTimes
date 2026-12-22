@@ -56,7 +56,7 @@ if (process.env.SLOW) {
 }
 const stage = process.env.STAGE || 'corridor';
 const order = ['corridor', 'ward', 'records', 'lift', 'floor13', 'theatre', 'chase'], from = order.indexOf(stage);
-if (!await page.eval('__tt.game.playing')) await page.click('#btnNew');
+if (!await page.eval('__tt.game.playing')) await page.click('#btnPlay');
 
 if (from <= 0) {
   await area('corridor'); await shot('story-01-corridor');

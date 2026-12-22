@@ -26,7 +26,7 @@ for (const [name, [query, shots]] of Object.entries(SHOTS)) {
   const page = await b.open(BASE + query);
   try {
     await page.waitFor(`document.getElementById('titleBtns') && (!document.getElementById('titleBtns').hidden || window.__tt?.game.playing)`, 30000, 'title');
-    if (!await page.eval('__tt.game.playing')) await page.click('#btnNew');
+    if (!await page.eval('__tt.game.playing')) await page.click('#btnPlay');
     await page.waitFor('__tt.game.playing && __tt.game.area', 20000, 'playing');
     if (process.env.PRE) await page.eval(process.env.PRE);            // e.g. PRE='__tt.renderer.toneMappingExposure=1' for quick tuning
     for (const [label, js, ms] of shots) {

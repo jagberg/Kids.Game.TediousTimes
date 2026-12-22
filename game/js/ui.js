@@ -5,7 +5,9 @@ import { WORDS2 } from './story2.js';
 import { WORDS3 } from './story3.js';
 import { WORDS4 } from './story4.js';
 import { WORDS5 } from './story5.js';
+import { WORDS6 } from './story6.js';
 
+const SHELF = [['One', 'St. Shiver\u2019s Infirmary'], ['Two', 'Grimstone Grammar'], ['Three', 'The Serpentarium'], ['Four', 'Wailing Window House'], ['Five', 'The Clockwork Works'], ['Six', 'The Moonlight Rattler'], ['Seven'], ['Eight']];      // the chapter shelf on the title screen
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const tap = (el, fn) => el.addEventListener('click', e => { e.stopPropagation(); fn(e); });
@@ -27,16 +29,36 @@ export class UI {
 
   // ----- title / fades / film bars -----
   setLoad(k) { $('loadfill').style.width = (k * 100 | 0) + '%'; }
-  // info: { hasSave (Chapter 1), unlocked (Chapter 2 can be chosen), ch2Save, ch3 (Chapter 3 can be chosen), ch3Save }
-  title({ hasSave, unlocked, ch2Save, ch3, ch3Save, ch4, ch4Save, ch5, ch5Save }) {
-    $('loadbar').hidden = true; $('titleBtns').hidden = false; $('btnContinue').hidden = !hasSave; $('btnCh2').hidden = !unlocked; $('btnCh2New').hidden = !ch2Save;
-    $('btnCh3').hidden = !ch3; $('btnCh3New').hidden = !ch3Save; $('btnCh3').textContent = ch3Save ? 'Chapter Three: carry on' : 'Chapter Three: The Serpentarium';
-    $('btnCh4').hidden = !ch4; $('btnCh4New').hidden = !ch4Save; $('btnCh4').textContent = ch4Save ? 'Chapter Four: carry on' : 'Chapter Four: Wailing Window House';
-    $('btnCh5').hidden = !ch5; $('btnCh5New').hidden = !ch5Save; $('btnCh5').textContent = ch5Save ? 'Chapter Five: carry on' : 'Chapter Five: The Clockwork Works';
-    $('btnNew').textContent = unlocked ? 'Start Chapter One again' : hasSave ? 'Start again' : 'Begin, if you must'; $('loadmsg').textContent = hasSave || ch2Save || ch3Save || ch4Save || ch5Save ? 'Your place has been kept. Unfortunately.' : 'Best played with the sound on.';
-    if (unlocked) { $('btnCh2').textContent = ch2Save ? 'Chapter Two: carry on' : 'Chapter Two: Grimstone Grammar'; $('btnContinue').textContent = 'Chapter One: St. Shiver\u2019s'; }
-    // iOS only lets sound start inside a tap, so the audio begins right here in the handler
-    return new Promise(res => { for (const [id, mode] of [['btnNew', 'new'], ['btnContinue', 'continue'], ['btnCh2', 'ch2'], ['btnCh2New', 'ch2new'], ['btnCh3', 'ch3'], ['btnCh3New', 'ch3new'], ['btnCh4', 'ch4'], ['btnCh4New', 'ch4new'], ['btnCh5', 'ch5'], ['btnCh5New', 'ch5new']]) tap($(id), () => { this.audio.start(); this.speak(''); res(mode); }); });
+  // One big button carries on where the player left off. Every other chapter lives behind "Choose a chapter", where a tap only
+  // looks at a chapter: starting it takes a second button, and wiping a saved place asks first. Resolves with the mode for Game.start.
+  title({ chapters, last }) {
+    const cur = chapters.find(c => c.n === last && c.started && !c.done) || chapters.filter(c => c.open).pop(), name = c => `Chapter ${SHELF[c.n - 1].join(' \u00b7 ')}`;
+    const play = $('btnPlay'), fresh = !chapters.some(c => c.started || c.done);
+    $('loadbar').hidden = true; $('titleBtns').hidden = false; $('titleSub').textContent = name(cur);
+    play.hidden = cur.done; play.textContent = cur.started ? 'Carry on' : cur.n === 1 ? 'Begin, if you must' : 'Start Chapter ' + SHELF[cur.n - 1][0]; $('btnShelf').hidden = fresh;
+    $('loadmsg').textContent = cur.done ? 'The next chapter has not been written yet. Unfortunately.' : fresh ? 'Best played with the sound on.' : 'Your place has been kept. Unfortunately.';
+    return new Promise(res => {
+      // iOS only lets sound start inside a tap, so the audio begins right here in the handler
+      const go = (c, again) => { this.audio.start(); this.speak(''); res(c.n === 1 ? (again || !c.started ? 'new' : 'continue') : 'ch' + c.n + (again ? 'new' : '')); };
+      tap(play, () => go(cur)); this.shelf(chapters, name, go);
+    });
+  }
+  shelf(chapters, name, go) {
+    let sel = null, sure = false;
+    const draw = () => {
+      $('cards').innerHTML = SHELF.map(([num, title], i) => {
+        const c = chapters[i], open = c?.open, is = !c ? 'Not written yet' : !open ? 'Not open yet' : c.done ? '\u2713 Finished' : c.started ? 'In progress' : 'Ready to start';
+        return `<button class="card${open ? '' : ' shut'}${c?.done ? ' done' : ''}" data-n="${i}" aria-pressed="${!!open && sel === c}"${open ? '' : ' disabled'}><small>Chapter ${num}</small><b>${open ? title : '?'}</b><i>${is}</i></button>`;
+      }).join('');
+      const b = (does, label, cls = '') => `<button class="tbtn ${cls}" data-do="${does}">${label}</button>`;
+      $('pick').innerHTML = !sel ? '<p>Tap a chapter to look at it. Nothing starts until you press its button.</p>'
+        : sure ? `<p>Start ${name(sel)} again from the very beginning? <b>Your place in it will be lost.</b></p>${b('again', 'Yes, start again')}${b('keep', 'No, keep my place', 'main')}`
+        : `<p>${name(sel)}</p>` + (sel.done ? b('again', 'Play it again', 'main') : sel.started ? b('go', 'Carry on', 'main') + b('ask', 'Start again\u2026') : b('go', 'Start', 'main'));
+    };
+    const show = on => { sel = null; sure = false; $('shelf').hidden = !on; if (on) draw(); };
+    tap($('btnShelf'), () => show(true)); tap($('shelfX'), () => show(false));
+    tap($('cards'), e => { const k = e.target.closest('.card'); if (!k || k.disabled) return; sel = chapters[k.dataset.n]; sure = false; draw(); });
+    tap($('pick'), e => { const d = e.target.closest('[data-do]')?.dataset.do; if (d === 'go') go(sel); else if (d === 'again') go(sel, true); else if (d) { sure = d === 'ask'; draw(); } });
   }
   hideTitle() { $('title').style.display = 'none'; }
   fade(dark, ms = 450) { const f = $('fade'); f.style.transitionDuration = ms + 'ms'; f.style.opacity = dark ? 1 : 0; return wait(ms + 30); }
@@ -93,11 +115,12 @@ export class UI {
   }
   stopVoice() { window.speechSynthesis?.cancel(); try { this._vsrc?.stop(); } catch { /* already finished */ } this._vsrc = null; this._vtok = (this._vtok || 0) + 1; }
   // recorded narration plays through the game's audio context, which iOS has already unlocked on the title tap
+  // (no-cache: a line recorded again in a new voice keeps its file name, so Safari must check for a newer one)
   async playRecording(id, fallback) {
     const ctx = this.audio.ctx, tok = this._vtok;
     if (!ctx) return fallback();
     try {
-      const buf = await ctx.decodeAudioData(await (await fetch(`voice/${id}.mp3`)).arrayBuffer());
+      const buf = await ctx.decodeAudioData(await (await fetch(`voice/${id}.mp3`, { cache: 'no-cache' })).arrayBuffer());
       if (tok !== this._vtok) return;                // the player tapped on before it loaded
       const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(); this._vsrc = src;
     } catch { if (tok === this._vtok) fallback(); }
@@ -132,13 +155,13 @@ export class UI {
   book(S, tabName = 'words') {
     this.btn.book.classList.remove('new');
     const render = tab => {
-      const tabs = [['words', 'Word Book'], ['clues', 'Clues'], ['gadgets', 'Inventions']].map(([k, n]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
+      const tabs = [['words', 'Word Book'], ['clues', 'Clues'], ['gadgets', 'Inventions'], ...(this.chapter === 6 && S.flags.olivia ? [['board', 'Secrets Board']] : [])].map(([k, n]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('');
       let body = '';
       if (tab === 'words') body = WORD_ORDER.filter(w => this.chapter > 1 || !(w in WORDS2)).map(w => S.words.includes(w) ? `<div class="entry"><span class="k">${w}</span> &mdash; ${WORDS[w]}</div>` : `<div class="entry locked">? ? ? &mdash; a word Louis hasn\u2019t explained yet</div>`).join('');
       if (tab === 'clues') body = S.clues.length ? S.clues.map(c => `<div class="entry"><span class="k">${CLUES[c][0]}</span><br>${CLUES[c][1]}</div>`).join('') : '<p><i>No clues yet. Read things. Louis likes reading things.</i></p>';
       if (tab === 'gadgets') body = Object.entries(GADGETS).filter(([, g]) => (g.ch || 1) <= this.chapter).map(([k, g]) => S.gadgets.includes(k) ? `<div class="entry"><span class="k">${g.name}</span> &mdash; ${g.does}</div>` : `<div class="entry locked">? ? ? &mdash; not invented yet</div>`).join('');
       const box = this.open(`<h3>The Weissman Notebook</h3><div class="tabs">${tabs}</div>${body}`); this.closable(box);
-      box.querySelectorAll('.tab').forEach(t => tap(t, () => { this.audio.page(); render(t.dataset.t); }));
+      box.querySelectorAll('.tab').forEach(t => tap(t, () => { this.audio.page(); if (t.dataset.t === 'board') { this.close(); this.handlers.board?.(); return; } render(t.dataset.t); }));
     };
     this.audio.page(); render(tabName);
   }
@@ -239,7 +262,7 @@ export class UI {
   }
   // o (Chapter 2 onwards): { c: title/sub/sign, clue, extra: html for one more statistic, next: show "On to Chapter Two" }
   complete(S, mins, o = {}) {
-    const c = o.c || T.complete, ch = this.chapter, mine = w => (w in WORDS5 ? 5 : w in WORDS4 ? 4 : w in WORDS3 ? 3 : w in WORDS2 ? 2 : 1) === ch, words = WORD_ORDER.filter(mine);
+    const c = o.c || T.complete, ch = this.chapter, mine = w => (w in WORDS6 ? 6 : w in WORDS5 ? 5 : w in WORDS4 ? 4 : w in WORDS3 ? 3 : w in WORDS2 ? 2 : 1) === ch, words = WORD_ORDER.filter(mine);
     const gs = Object.entries(GADGETS).filter(([, g]) => (g.ch || 1) === ch), made = gs.filter(([k]) => S.gadgets.includes(k)).length;
     $('cTitle').textContent = c.title; $('cSub').textContent = c.sub; $('cSign').textContent = c.sign;
     $('cStats').innerHTML = `<div><b>${S.words.filter(mine).length}/${words.length}</b>big words</div><div><b>${made}/${gs.length}</b>inventions</div><div><b>${S.clues.length}</b>clues</div>${o.extra || ''}<div><b>${mins}</b>minutes of gloom</div>`;

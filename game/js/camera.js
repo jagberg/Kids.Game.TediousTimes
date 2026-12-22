@@ -5,7 +5,7 @@ import { damp, clamp } from './gfx.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export class CameraRig {
   constructor(camera) {
-    this.cam = camera; this.yaw = 0; this.pitch = .25; this.dist = 4.2; this.cur = 4.2; this.mode = 'follow'; this.shake = 0;
+    this.cam = camera; this.yaw = 0; this.pitch = .25; this.dist = 4.2; this.cur = 4.2; this.mode = 'follow'; this.shake = 0; this.roll = 0; this.bob = 0;
     this.pos = V(0, 2, 4); this.look = V(0, 1.2, 0); this.fov = 60; this.baseFov = 60; this.tw = null; this.t = 0;
   }
   // Where the follow camera wants to be; pulls in when something tall is in the way.
@@ -22,7 +22,7 @@ export class CameraRig {
       // when a wall squeezes the camera in close, sink towards shoulder height instead of staring down at the top of Malina's head
       const squeeze = 1 - clamp(this.cur / this.dist, 0, 1), h = Math.min(ceil - .3, 1.4 + this.pitch * 2.2 * (1 - squeeze * .55) + squeeze * .3);
       this.pos.set(target.x + Math.sin(this.yaw) * this.cur, h, target.z + Math.cos(this.yaw) * this.cur);
-      this.look.set(target.x, focusY, target.z);
+      const ld = this.lead || 0; this.look.set(target.x - Math.sin(this.yaw) * ld, focusY + ld * .06, target.z - Math.cos(this.yaw) * ld);       // lead: look past Malina, down the carriage (Chapter Six)
       c.position.lerp(this.pos, 1 - Math.exp(-9 * dt)); this._l = (this._l || this.look.clone()).lerp(this.look, 1 - Math.exp(-14 * dt));
       this.fov = damp(this.fov, this.baseFov, 4, dt);
     } else {
@@ -37,8 +37,9 @@ export class CameraRig {
     if (this.shake > .001) { c.position.x += (Math.random() - .5) * this.shake; c.position.y += (Math.random() - .5) * this.shake; this.shake *= Math.exp(-5 * dt); }
     if (Math.abs(c.fov - this.fov) > .01) { c.fov = this.fov; c.updateProjectionMatrix(); }
     c.lookAt(this._l);
+    if (this.roll) c.rotateZ(this.roll); if (this.bob) c.position.y += this.bob;       // aboard the train (Chapter Six): a small lean and bump, never enough to feel ill
   }
-  snap(target) { this.cur = this.dist; this.cam.position.set(target.x + Math.sin(this.yaw) * this.dist, 1.4 + this.pitch * 2.2, target.z + Math.cos(this.yaw) * this.dist); this._l = V(target.x, 1.2, target.z); }
+  snap(target) { this.cur = this.dist; this.cam.position.set(target.x + Math.sin(this.yaw) * this.dist, 1.4 + this.pitch * 2.2, target.z + Math.cos(this.yaw) * this.dist); const ld = this.lead || 0; this._l = V(target.x - Math.sin(this.yaw) * ld, 1.2 + ld * .06, target.z - Math.cos(this.yaw) * ld); }
   // Film shots. cut() jumps; move() glides and resolves when it arrives.
   cut(pos, look, fov = 50) { this.mode = 'cine'; this.tw?.res(); this.tw = null; this.pos.set(...pos); this.look.set(...look); this.fov = fov; }
   move(pos, look, dur = 2, fov = 50) {

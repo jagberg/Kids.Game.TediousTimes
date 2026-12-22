@@ -24,6 +24,28 @@ const B = [
   [45, [55, 61, 64], [[76, 1], [73, .5], [76, .5], [81, 1]]],
   [38, [53, 57, 62], [[74, 2], [null, 1]]],
 ];
+// The Moonlight Rattler's own tune (Chapter Six): a galloping railway song in G minor, four beats to the bar. R1 is the song, R2 its answer.
+const R1 = [
+  [43, [58, 62, 67], [[74, 1], [74, .5], [75, .5], [74, 1], [70, 1]]],
+  [43, [58, 62, 67], [[67, 1], [70, .5], [72, .5], [74, 2]]],
+  [48, [60, 63, 67], [[75, 1], [74, .5], [72, .5], [75, 1], [79, 1]]],
+  [50, [57, 60, 66], [[78, 1.5], [76, .5], [74, 2]]],
+  [43, [58, 62, 67], [[79, 1], [77, .5], [75, .5], [74, 1], [70, 1]]],
+  [51, [58, 63, 67], [[75, 1], [74, 1], [70, 1], [67, 1]]],
+  [50, [57, 60, 66], [[69, 1], [72, .5], [70, .5], [69, 1], [66, 1]]],
+  [43, [58, 62, 67], [[67, 3], [null, 1]]],
+];
+const R2 = [
+  [46, [58, 62, 65], [[77, 1], [77, .5], [79, .5], [77, 1], [74, 1]]],
+  [41, [57, 60, 65], [[72, 1], [74, .5], [75, .5], [77, 2]]],
+  [48, [60, 63, 67], [[79, 1], [77, .5], [75, .5], [74, 1], [72, 1]]],
+  [43, [58, 62, 67], [[74, 1.5], [72, .5], [70, 2]]],
+  [51, [58, 63, 67], [[67, 1], [70, 1], [75, 1], [74, 1]]],
+  [48, [60, 63, 67], [[72, 1], [75, .5], [74, .5], [72, 1], [70, 1]]],
+  [50, [57, 60, 66], [[69, 1], [74, 1], [78, 1], [81, 1]]],
+  [43, [58, 62, 67], [[79, 3], [null, 1]]],
+];
+const sunny = m => m === null ? null : m + ({ 10: 1, 3: 1 }[m % 12] || 0);              // G minor -> G major
 const major = m => m === null ? null : m + ({ 5: 1, 10: 1, 0: 1 }[m % 12] || 0);       // D minor -> D major (for the lift)
 const eerie = m => m === null ? null : m - ({ 9: 1, 4: 1 }[m % 12] || 0);              // flatten the fifths: nothing sits right
 
@@ -239,6 +261,44 @@ export class Audio {
       for (const b of [0, 1.5]) this.noise(t + b * BT, .03, { type: 'bandpass', f: b ? 1500 : 1100, q: 6, gain: .06, out: this.music });
       return 3 * BT;
     }
+    // the Moonlight Rattler. chuff(): the engine's breath, a short puff of noise on every beat, the first of four the strongest
+    const chuff = (BT, g) => { for (let b = 0; b < 4; b++) this.noise(t + b * BT, BT * .42, { type: 'bandpass', f: b ? 620 : 420, q: .8, gain: g * (b ? .55 : 1), attack: .015, out: this.music }); };
+    if (mood === 'rattler') {                                 // rolling along: plucked gallop, wheezy accordion, a brush on the beat
+      const BT = 60 / 126, sec = L % 4 === 2 ? R2 : R1, [bass, chord] = sec[i];
+      for (const [b, m, g] of [[0, 0, .42], [1.5, 0, .2], [2, 7, .32], [3.5, 7, .16]]) this.note('triangle', bass + m, t + b * BT, BT * .55, g, 700);
+      for (const b of [.5, 1, 2.5, 3]) for (const m of chord) this.note('triangle', m, t + b * BT, BT * .22, .026, 1700);
+      chuff(BT, .055); mel(sec, BT, (m, tt, d) => { if (L % 4 === 1) this.box(m, tt, d, .1); else this.acc(m, tt, d * .92, .042); if (L % 4 === 3) this.box(m + 12, tt, d, .04); });
+      return 4 * BT;
+    }
+    if (mood === 'rattlernight') {                            // the corridor at night: bass on tiptoe, the tune in little pecks, long held breath
+      const BT = 60 / 92, sec = L % 2 ? R2 : R1, [bass] = sec[i];
+      this.note('triangle', bass, t, BT * .3, .46, 480); this.note('triangle', bass + 7, t + 2 * BT, BT * .25, .24, 480); if (i % 2) this.note('triangle', bass + 12, t + 3.5 * BT, BT * .2, .15, 500);
+      if (i % 4 === 0) this.note('sine', bass + 12, t, BT * 7.5, .05, 420, { attack: 2, hold: true, vib: 7 });
+      if (i % 2 === 0 || L % 3 === 2) mel(sec, BT, (m, tt, d) => this.note('square', eerie(m) - 12, tt, Math.min(d, .5) * BT * .6, .035, 900)); for (const b of [1, 3]) this.noise(t + b * BT, .025, { type: 'highpass', f: 5000, gain: .025, out: this.music });
+      return 4 * BT;
+    }
+    if (mood === 'rattlecosy') {                              // the cabin: the same song in a major key, on a music box, under a blanket
+      const BT = 60 / 100, sec = L % 4 === 2 ? R2 : R1, [bass, chord] = sec[i];
+      this.note('triangle', bass, t, BT * 1.6, .28, 600); this.note('triangle', bass + 7, t + 2 * BT, BT * 1.4, .16, 600); for (const b of [1, 3]) for (const m of chord) this.note('sine', sunny(m), t + b * BT, BT * .5, .028, 2200);
+      mel(sec, BT, (m, tt, d) => this.box(sunny(m), tt, d, .1)); return 4 * BT;
+    }
+    if (mood === 'rattleold') {                               // the Forgotten Carriage: the song remembered, very slowly, by a piano that is out of tune
+      const BT = 60 / 54, [bass] = R1[i]; if (i % 2 === 0) { this.note('sine', bass - 12, t, BT * 7, .15, 260, { attack: 1.5, hold: true }); this.note('sine', bass - 5, t + BT, BT * 5, .05, 400, { attack: 2, hold: true, vib: 16 }); }
+      if (i % 4 !== 3) mel(R1, BT, (m, tt, d) => { this.note('triangle', m, tt, d * 1.6, .07, 1800, { detune: rnd() * 26 - 13 }); this.note('sine', m + 12, tt, d, .018, 3000, { detune: 14 }); }); return 4 * BT;
+    }
+    if (mood === 'rattleroof') {                              // on the roof: the gallop at full tilt, low strings, the tune shouted into the wind
+      const BT = 60 / 152, sec = L % 4 === 2 ? R2 : R1, [bass, chord] = sec[i]; for (const b of [0, .5, 1, 2, 2.5, 3]) this.note('sawtooth', bass + (b >= 2 ? 7 : 0), t + b * BT, BT * .38, b % 1 ? .09 : .15, 520);
+      this.tone(t, .13, { f: 110, f2: 45, gain: .28, out: this.music }); this.tone(t + 2 * BT, .1, { f: 90, f2: 42, gain: .18, out: this.music }); chuff(BT, .07);
+      for (const b of [1, 3]) for (const m of chord) this.note('sawtooth', m, t + b * BT, BT * .25, .022, 1600); mel(sec, BT, (m, tt, d) => { this.acc(m, tt, d, .045); this.note('sawtooth', m - 12, tt, d * .9, .03, 1300, { hold: true }); }); return 4 * BT;
+    }
+    if (mood === 'rattlepull') {                              // everybody pull: the song as a march, every beat a heave
+      const BT = 60 / 112, sec = L % 2 ? R2 : R1, [bass, chord] = sec[i]; for (const b of [0, 2]) { this.tone(t + b * BT, .2, { f: 95, f2: 42, gain: .42, out: this.music }); this.note('sawtooth', bass, t + b * BT, BT * .9, .18, 520); } for (const b of [1, 3]) this.noise(t + b * BT, .09, { type: 'bandpass', f: 1500, gain: .11, out: this.music });
+      for (const m of chord) this.organ(m, t, BT * 3.6, .03); mel(sec, BT, (m, tt, d) => { this.acc(m, tt, d, .055); this.box(m + 12, tt, d, .04); }); return 4 * BT;
+    }
+    if (mood === 'rattledawn') {                              // morning at the end of the line: major, wide open, with bells
+      const BT = 60 / 88, sec = L % 2 ? R2 : R1, [bass, chord] = sec[i]; this.note('triangle', bass, t, BT * 3.4, .36, 600); for (const m of chord) this.note('sine', sunny(m), t, BT * 3.8, .035, 2400, { attack: .5, hold: true });
+      mel(sec, BT, (m, tt, d) => { this.box(sunny(m), tt, d, .1); this.acc(sunny(m), tt, d, .022); }); if (i % 4 === 0) this.note('sine', 91, t, BT * 3, .03, 6000, { attack: .005 }); return 4 * BT;
+    }
     return .5;                                                // 'silence'
   }
 
@@ -297,22 +357,33 @@ export class Audio {
     if (!this.ok || who === 'N') return; const t = this.now, base = { M: 74, L: 69, P: 86, H: 50, V: 45, R: 52, W: 64 }[who] || 60, type = who === 'P' ? 'sine' : who === 'H' || who === 'V' || who === 'R' ? 'sawtooth' : who === 'W' ? 'square' : 'triangle';
     for (let i = 0; i < 5; i++) this.note(type, base + [0, 3, -2, 5, 2][(rnd() * 5) | 0], t + i * .075, .06, who === 'P' ? .08 : .05, who === 'H' || who === 'V' ? 700 : 2500, { out: this.sfx, hold: true, attack: .008 });
   }
-  // looping beds: lift hum, whispers, rain. level 0 switches them off.
+  // ---------- the train (Chapter Six): train.js calls these at the same moment as the bump you see ----------
+  rail(g = 1, dark = 0) { if (!this.ok) return; const t = this.now, f = dark > .5 ? .8 : 1; for (const [d, k] of [[0, 1], [.085, .8], [.3, .7], [.385, .55]]) { this.noise(t + d, .05, { type: 'bandpass', f: 380 * f, q: 1.2, gain: .2 * g * k }); this.tone(t + d, .06, { f: 118 * f, f2: 62, gain: .17 * g * k }); if (g > .7) this.noise(t + d, .02, { type: 'bandpass', f: 2600, q: 3, gain: .05 * k }); } }
+  railBed(level, dark = 0, outside = false) { if (!this.ctx) return; const n = this.now; if (n - (this._rb || 0) < .12) return; this._rb = n; this.bed('rumble', level * (1 + dark * .8)); this.bed('wind', outside ? .55 + level * .45 : level * .12); }
+  whistle(g = .5) { if (!this.ok) return; const t = this.now; for (const [d, len] of [[0, .45], [.6, 1.3]]) for (const f of [587, 698, 880]) { this.tone(t + d, len, { type: 'triangle', f: f * .97, f2: f, gain: .055 * g * 2, attack: .06, hold: true }); this.noise(t + d, len, { type: 'bandpass', f: f * 2, q: 5, gain: .03 * g, attack: .05 }); } }
+  thud(g = .4) { if (!this.ok) return; this.noise(this.now, .09, { f: 420, f2: 150, gain: g }); this.tone(this.now, .08, { f: 130, f2: 70, gain: g * .5 }); }
+  knock(loud = true) { if (!this.ok) return; const t = this.now; this.noise(t, .045, { type: 'bandpass', f: loud ? 900 : 1500, q: 2, gain: loud ? .6 : .22 }); this.tone(t, .07, { f: loud ? 210 : 330, f2: loud ? 120 : 240, gain: loud ? .4 : .13 }); }
+  crackle(on = true) { if (!this.ok) return; const t = this.now; this.noise(t, .16, { type: 'bandpass', f: on ? 1800 : 1200, q: 1, gain: .14 }); this.tone(t, .06, { type: 'square', f: on ? 700 : 420, gain: .05 }); if (on) for (let i = 0; i < 5; i++) this.noise(t + .08 + rnd() * .3, .02, { type: 'highpass', f: 3500, gain: .07 }); }
+  chirp(m, d = .22) { if (!this.ok) return; const f = hz(m), t = this.now; this.tone(t, d, { f: f * .92, f2: f * 1.05, gain: .2, attack: .02 }); this.tone(t, d, { f: f * 2, f2: f * 2.1, gain: .04, attack: .02 }); }
+  snore() { if (!this.ok) return; const t = this.now; this.noise(t, 1.1, { type: 'bandpass', f: 170, f2: 330, q: 5, gain: .3, attack: .4 }); this.noise(t + 1.35, 1.0, { type: 'bandpass', f: 900, f2: 600, q: 4, gain: .06, attack: .3 }); }
+  brakes() { if (!this.ok) return; const t = this.now; for (const [f, g] of [[2100, .05], [2630, .035], [1570, .04]]) this.tone(t, 3.4, { type: 'sawtooth', f, f2: f * .82, gain: g, attack: .5 }); this.noise(t, 3.6, { type: 'bandpass', f: 2600, f2: 700, q: 1, gain: .22, attack: .4 }); this.noise(t + 3.2, 2.4, { type: 'highpass', f: 2600, gain: .22, attack: .1 }); }
+  // looping beds: lift hum, whispers, rain, the train's rumble, the wind. level 0 switches them off.
   bed(name, level) {
     if (!this.ctx) return; const c = this.ctx; this.beds ||= {};
     let b = this.beds[name];
     if (!b) {
       const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noiseBuf; s.loop = true; g.gain.value = 0;
-      const cfg = { hum: ['lowpass', 160, 1], whisper: ['bandpass', 1700, 3], rain: ['highpass', 2500, .5] }[name]; f.type = cfg[0]; f.frequency.value = cfg[1]; f.Q.value = cfg[2];
+      const cfg = { hum: ['lowpass', 160, 1], whisper: ['bandpass', 1700, 3], rain: ['highpass', 2500, .5], rumble: ['lowpass', 210, .8], wind: ['bandpass', 620, .7] }[name]; f.type = cfg[0]; f.frequency.value = cfg[1]; f.Q.value = cfg[2];
       s.connect(f).connect(g).connect(this.sfx); s.start(); b = this.beds[name] = { g, f, extra: null };
       if (name === 'hum') { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 49; const og = c.createGain(); og.gain.value = .5; const of = c.createBiquadFilter(); of.frequency.value = 220; o.connect(of).connect(og).connect(g); o.start(); }
+      if (name === 'wind') { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = .23; lg.gain.value = 260; l.connect(lg).connect(f.frequency); l.start(); }
       if (name === 'whisper') {                              // syllables: the gain and the filter wander about by themselves
         const l1 = c.createOscillator(), l1g = c.createGain(), l2 = c.createOscillator(), l2g = c.createGain(); l1.frequency.value = 3.1; l1g.gain.value = 600; l2.frequency.value = .7; l2g.gain.value = 500;
         l1.connect(l1g).connect(f.frequency); l2.connect(l2g).connect(f.frequency); l1.start(); l2.start();
         const am = c.createOscillator(), amg = c.createGain(); am.type = 'square'; am.frequency.value = 4.3; amg.gain.value = 0; am.connect(amg).connect(g.gain); am.start(); b.extra = amg;
       }
     }
-    const lv = level * ({ hum: .5, whisper: .16, rain: .035 }[name]);
+    const lv = level * ({ hum: .5, whisper: .16, rain: .035, rumble: .34, wind: .16 }[name]);
     b.g.gain.setTargetAtTime(lv, c.currentTime, .4); if (b.extra) b.extra.gain.setTargetAtTime(lv * .6, c.currentTime, .4);
   }
 }

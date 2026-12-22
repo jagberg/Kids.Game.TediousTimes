@@ -31,7 +31,7 @@ export const fresh = prev => ({ v: 1, area: 'market', spawn: 'start', flags: {},
   junk: [], gadgets: ['cape'], heart: 2, t: 0, done: false, stage: 'd1', opened: [], knocked: [], list: [], traded: [] });
 
 const LOOK = {
-  lo: { s: .9, skin: 0xecd0b8, coat: 0x6a7a4a, coatD: 0x3a4a2a, len: .8, hair: 0xb8aca0, style: 'bun', glasses: 0x8a5a2a, apron: 0xc89a90, shoe: 'slipper', shoeC: 0x8a4a4a, legs: 0x4a3a3a, iris: 0x6a7a5a },
+  lo: { s: .9, skin: 0xb5805f, coat: 0x4c5a38, coatD: 0x33402a, len: .8, hair: 0x5c4636, style: 'bun', glasses: 0x4a2a14, apron: 0x7c4c40, scarf: 0xa8502e, shoe: 'slipper', shoeC: 0x8a4a4a, legs: 0x4a3a3a, iris: 0x6a7a5a },
   qu: { kid: true, s: 1.24, skin: 0xb88a68, coat: 0x3a6aa8, coatD: 0x1e3a6a, hair: 0x2a1a10, style: 'plaits', legs: 0x3a3a4a, shoe: 'boot', shoeC: 0x3a2a1a, iris: 0x4a3a2a },
   qm: { skin: 0xb88a68, coat: 0x7a7a6a, coatD: 0x4a4a3a, len: .7, hair: 0x2a1e14, style: 'short', glasses: 0x2a2a2a, legs: 0x3a3a40, iris: 0x4a3a2a },
   pw: { s: 1.05, coat: 0xc85a8a, coatD: 0x7a3050, len: 1, hair: 0xd8b060, style: 'curly', hat: 0xd8a8c0, hatKind: 'brim', apron: 0xd8c8d0, legs: 0x6a3a4a, iris: 0x6a5a8a },
@@ -152,7 +152,7 @@ function quinnF(G) {
   if (!F.mum1 || night(G) || !['market', 'lane', 'quinn', 'mend'].includes(id)) return q;
   if (!G.npcs.includes(q)) G.addNpc(q); q.root.visible = q.follow = true; q.go = null; q.setPose(null); q.pos.set(m.x + .8, 0, m.z + 1.4);
   G.thinkers.push({ obj: q, y: 2.0, text: T.thoughts.qu });
-  G.act({ get x() { return q.pos.x; }, get z() { return q.pos.z; }, r: 1.15, label: 'Talk to Quinn', when: () => q.root.visible && q.follow, run: () => G.say(rot(F, 'quN', T.quinnChat)) });
+  G.act({ get x() { return q.pos.x; }, get z() { return q.pos.z; }, r: 1.15, last: true, label: 'Talk to Quinn', when: () => q.root.visible && q.follow, run: () => G.say(rot(F, 'quN', T.quinnChat)) });
   G.tick(dt => { if (q.root.visible && q.follow && !q.go) { const tr = G.trail, tg = tr[Math.max(0, tr.length - 13)] || m, k = Math.min(1, dt * 2.2), dx = tg.x + .6 - q.pos.x, dz = tg.z - q.pos.z; q.pos.x += dx * k; q.pos.z += dz * k; if (Math.hypot(dx, dz) > .15) G.turnTo(q.root, dx, dz, dt, 6); } });
   return q;
 }
@@ -566,13 +566,13 @@ async function finale(G) {
   for (const c of bl.children) if (c !== last && c.geometry?.type !== 'SphereGeometry') c.visible = false;
   for (const c of balls.slice(1)) { c.visible = false; G.audio.pop(); await G.wait(140); }
   last.visible = false; await G.say(T.fin4.slice(3));
-  await G.tween(1.0, k => { V.pos.y = to.y - k * k * 12; }); 
+  await G.tween(1.0, k => { V.pos.y = to.y - k * k * 5; }); 
   // the crows
   const flock = Array.from({ length: 10 }, () => { const c = makeCrow(); c.scale.setScalar(1.6); c.userData.o = [rr(-1, 1), rr(.9, 1.5), rr(-.7, .7)]; a.group.add(c); return c; });
   const at = pos => flock.forEach((c, i) => { c.position.copy(pos).add(V3(...c.userData.o)); c.position.y += Math.sin(G.t * 9 + i) * .08; for (const w of c.userData.wings) w.rotation.z = w.userData.sg * Math.sin(G.t * 26 + i) * .9; });
-  G.audio.caw(4); G.audio.flap(10); const cf = V3(-20, 30, -50), over = V3(V.pos.x, V.pos.y + .4, V.pos.z);
+  G.audio.caw(4); G.audio.flap(10); const cf = V3(-12.5, 32.6, -20), over = V3(V.pos.x, V.pos.y + .4, V.pos.z);
   await G.tween(2.0, k => at(cf.clone().lerp(over, k))); V.setPose('limp'); G.audio.caw(3);
-  await G.tween(2.6, k => { V.pos.set(over.x + k * 26, over.y + k * 14, over.z - k * 30); at(V3(V.pos.x, V.pos.y + 1.2, V.pos.z)); });
+  await G.tween(2.6, k => { V.pos.set(over.x + k * 4.6, over.y + k * 5.2, over.z + k * 19); at(V3(V.pos.x, V.pos.y + 1.2, V.pos.z)); });
   cam.cut([0, 3.8, -6.4], [0, 2.4, -16], 56); await G.say(T.fin5);
   V.root.visible = false; V.pos.y = 0; V.setPose(null); for (const c of flock) c.removeFromParent();
   // one balloon left, caught on the chimney
@@ -586,10 +586,11 @@ async function finale(G) {
 
 export async function showComplete(G) {
   const S = G.S, ui = G.ui;
-  S.done = true; G.clue('mystery5'); G.save(); G.lock++;
+  S.done = true; G.clue('mystery5'); G.save(); G.lock++; try { localStorage.setItem('tt-ch6', '1'); } catch { /* private browsing */ }
   document.body.classList.remove('talk', 'spotting'); ui.cine(false); ui.hud(false);
   G.audio.setMood('complete'); G.audio.womp();
-  await ui.complete(S, Math.max(1, Math.round(S.t / 60)), { c: T.complete, clue: 'mystery5', extra: `<div><b>${(S.opened || []).length}/${OPENS}</b>things opened</div><div><b>${(S.traded || []).length}/5</b>toys swapped</div>` });
+  const r = await ui.complete(S, Math.max(1, Math.round(S.t / 60)), { c: T.complete, clue: 'mystery5', extra: `<div><b>${(S.opened || []).length}/${OPENS}</b>things opened</div><div><b>${(S.traded || []).length}/5</b>toys swapped</div>`, next: true, nextLabel: 'On to Chapter Six' });
+  if (r === 'next') { G.lock--; return G.nextChapter(6); }                 // the finished save stays, so Chapter Six stays unlocked
   try { localStorage.removeItem('tt-save-ch5'); } catch { /* nothing to clear */ }
   location.reload();
 }

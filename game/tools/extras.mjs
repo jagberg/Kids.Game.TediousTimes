@@ -9,7 +9,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8791/';
 const b = await launch({ port: 9338 });
 const results = [], want = process.argv.slice(2);
 const ok = (name, pass, detail = '') => { results.push([name, pass]); console.log(pass ? 'PASS' : 'FAIL', name, detail); };
-const start = async (query, click = '#btnNew') => {
+const start = async (query, click = '#btnPlay') => {
   const page = await b.open(BASE + query);
   await page.waitFor(`window.__tt && (!document.getElementById('titleBtns').hidden || __tt.game.playing)`, 30000, 'title');
   if (click && !await page.eval('__tt.game.playing')) await page.click(click);
@@ -20,7 +20,7 @@ const done = async page => { const errs = page.errors.filter(e => !e.includes('f
 const tests = {
   async title() {
     const page = await start('?reset', null); await sleep(600); await page.shot(join(OUT, 'ui-1-title.jpg'));
-    ok('title screen shows', await page.eval(`!document.getElementById('titleBtns').hidden && document.getElementById('btnContinue').hidden`)); ok('title: no errors', await done(page));
+    ok('title screen shows', await page.eval(`!document.getElementById('titleBtns').hidden && document.getElementById('btnShelf').hidden && document.getElementById('btnPlay').textContent.startsWith('Begin')`)); ok('title: no errors', await done(page));
   },
   async mind() {      // Presley reads Dr. Hollow's mind in the corridor: bonus clue, never required
     const page = await start('?reset&auto');
@@ -37,8 +37,8 @@ const tests = {
   async save() {      // progress survives a reload, and "Carry on" resumes in the right room
     let page = await start('?reset&auto&stage=lift'); await sleep(500); await page.send('Page.close');
     page = await start('', null);
-    ok('title offers Carry on', await page.eval(`!document.getElementById('btnContinue').hidden`)); await page.shot(join(OUT, 'ui-3-title-continue.jpg'));
-    await page.click('#btnContinue'); await page.waitFor('__tt.game.playing && __tt.game.area', 20000);
+    ok('title offers Carry on', await page.eval(`document.getElementById('btnPlay').textContent === 'Carry on'`)); await page.shot(join(OUT, 'ui-3-title-continue.jpg'));
+    await page.click('#btnPlay'); await page.waitFor('__tt.game.playing && __tt.game.area', 20000);
     ok('resumes in the Records Room with gadgets', await page.eval(`__tt.game.area.id === 'records' && __tt.game.S.gadgets.length === 2 && __tt.game.S.flags.file`));
     ok('audio context running after the tap', await page.eval(`__tt.audio.ctx?.state === 'running'`));
     ok('save: no errors', await done(page));

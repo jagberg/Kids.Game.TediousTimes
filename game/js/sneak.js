@@ -48,6 +48,32 @@ export function watcher(G, w, o = {}) {
   return W;
 }
 
+// ---------- a watcher who LISTENS (the Sleepwalker, Chapter Six). His eyes are shut: he only hears footsteps. ----------
+// The same promises as the eyes above: standing still is always safe, however close he is; walking softly is nearly silent;
+// a loud train (o.cover: 0 quiet .. 1 deafening) hides everything; and the "!" always grows for over a second before a catch.
+export const EARS = { range: 9, soft: 1.5, full: 3.6, far: .16, near: .82, drain: .55 };
+// How well he can hear her right now, 0..1. speed is how fast she is walking.
+export function canHear(G, w, speed, cover = 0, range = EARS.range) {
+  const m = G.malina.pos, d = Math.hypot(m.x - w.pos.x, m.z - w.pos.z);
+  if (d > range || cover >= .95) return 0;
+  const step = Math.max(0, Math.min(1, (speed - EARS.soft) / (EARS.full - EARS.soft)));
+  return step * (1 - cover) * (1 - d / range * .85);
+}
+export function listener(G, w, o = {}) {
+  const W = watcher(G, w, { ...o, range: 0 }), last = { x: G.malina.pos.x, z: G.malina.pos.z }; W.heard = 0; W.speed = 0;
+  W.update = (dt, hidden, cover = 0) => {
+    const m = G.malina.pos, sp = dt > 0 ? Math.hypot(m.x - last.x, m.z - last.z) / dt : 0; last.x = m.x; last.z = m.z;
+    W.speed += (Math.min(sp, 6) - W.speed) * Math.min(1, dt * 9);                       // smoothed, so one jerky frame is not a stamp
+    const h = W.heard = hidden ? 0 : canHear(G, w, W.speed, cover, o.range), was = W.k;
+    if (h > .02) W.k = Math.min(o.cap?.() ?? 1, W.k + dt * (EARS.far + (EARS.near - EARS.far) * h)); else W.k = Math.max(0, W.k - dt * EARS.drain);
+    if (was === 0 && W.k > 0) { G.audio.notice?.(); o.onNotice?.(); }
+    const mk = W.mark; mk.visible = W.k > 0;
+    if (mk.visible) { const s = .35 + .45 * W.k; mk.scale.set(s, s, 1); mk.material.color.setRGB(1, 1 - .75 * W.k, .4 - .3 * W.k); mk.material.opacity = Math.min(1, .3 + W.k * 2); }
+    return W.k >= 1;
+  };
+  return W;
+}
+
 // ---------- the Vanishing Reflector (Chapters 2 and 3): works only while Presley is brave ----------
 export function setVanish(G, on) {
   G.vanish = on;

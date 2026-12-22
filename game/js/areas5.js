@@ -20,9 +20,13 @@ function mats() {
     for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { const x = c * 32 + (r % 2) * 16, y = r * 16; g.fillStyle = `rgb(${130 + rr(-20, 20) | 0},${70 + rr(-12, 12) | 0},${54 + rr(-10, 10) | 0})`; g.fillRect(x + 1, y + 1, 30, 14); g.fillRect(x - 127, y + 1, 30, 14); }
   }) }); M5.brick.map.repeat.set(1, 1);
   M5.brickDark = M5.brick.clone(); M5.brickDark.color.set(0x6a6068);
-  M5.cobble = std({ roughness: .85, map: canvasTex(128, (g, s) => {
-    g.fillStyle = '#4a4640'; g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 64; i++) { const x = (i % 8) * 16 + ((i >> 3) % 2) * 8, y = (i >> 3) * 16; g.fillStyle = `rgb(${120 + rr(-18, 18) | 0},${112 + rr(-16, 16) | 0},${100 + rr(-14, 14) | 0})`; g.beginPath(); g.ellipse(x + 8, y + 8, 7, 6.5, 0, 0, 7); g.fill(); }
+  M5.cobble = std({ roughness: .85, map: canvasTex(256, (g, s) => {                              // worn setts: one grey stone, each a little lighter or darker, never a different colour
+    g.fillStyle = '#34322f'; g.fillRect(0, 0, s, s);
+    for (let r = 0; r < 12; r++) { const y = r * s / 12, h = s / 12; let x = (r % 2) * -11;
+      while (x < s) { const w = rr(17, 27), k = rr(.78, 1.08); for (const ox of [0, s, -s]) {
+        g.fillStyle = `rgb(${98 * k | 0},${95 * k | 0},${89 * k | 0})`; g.beginPath(); g.roundRect(x + ox + 1.2, y + 1.2, w - 2.4, h - 2.4, 5); g.fill();
+        g.fillStyle = 'rgba(255,250,235,.07)'; g.beginPath(); g.roundRect(x + ox + 3, y + 2.5, w - 7, h * .35, 4); g.fill(); g.fillStyle = 'rgba(0,0,0,.14)'; g.beginPath(); g.roundRect(x + ox + 2, y + h * .7, w - 4, h * .2, 3); g.fill(); }
+        x += w; } }
   }) });
   M5.concrete = M.plaster.clone(); M5.concrete.color.set(0x6e6c66); M5.concrete.roughness = .95;
   M5.tin = std({ color: 0xb8bcc4, roughness: .3, metalness: .85 });
@@ -220,7 +224,7 @@ function buildMend() {
   const { a, sh, b, S } = room('mend', 'Lorinda\u2019s Workshop', 7, 6, 3.2, { st: M5.styles.cosy, floor: M.planks, doors: [['S', 0, 'market', 'THE MARKET'], ['N', 2.2, 'floor', 'FACTORY FLOOR']],
     area: { hemi: [0xffe6c0, 0x7a5a3c, 1.5], fog: [0x2a2018, .015], music: 'seacosy' } });
   pendant(a, b, .6, -3.0, 3.2, { drop: .6, real: false, coneR: .6 });
-  a.lights.push({ x: -2.6, y: 1.2, z: -4.8, color: 0xffa050, intensity: 7, dist: 7 });          // the stove's glow
+  a.lights.push({ x: -2.9, y: .7, z: -4.6, color: 0xff9040, intensity: 3.6, dist: 6 });          // the stove's glow
   // the big window: the factory floor beyond, dim
   const win = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.4), new THREE.MeshBasicMaterial({ fog: false, map: canvasTex([256, 150], (g, w, h) => {
     g.fillStyle = '#121418'; g.fillRect(0, 0, w, h); g.fillStyle = '#26282e'; for (let i = 0; i < 5; i++) g.fillRect(20 + i * 50, 40 + (i % 2) * 10, 30, 110);

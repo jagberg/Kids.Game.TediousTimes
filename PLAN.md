@@ -169,7 +169,7 @@ Great-Aunt Ottilie, who collects creatures that glow in the dark.
 
 My daughter asked for more chapters. Decided with her:
 
-- **8 chapters in all.** Chapters 1 to 5 are built. Chapter 6 is designed below. Chapter 7 is not invented yet.
+- **8 chapters in all.** Chapters 1 to 6 are built. Chapter 7 is not invented yet.
 - **The big secret (why Baron Vexmoor wants the Weissmans) moves to Chapter 8**, the last chapter. Every chapter before it leaves one clue. This replaces every earlier mention of the secret being revealed in Chapter 4.
 - The title screen says "four chapters" and needs changing to eight.
 
@@ -248,7 +248,7 @@ Keep it original: no child workers, no foreman, no hypnosis, no eye doctor, no l
 - **The Baron was too easy:** she knew him the moment he appeared. She wants it hard from now on, and does not want to be told how.
 - **Looks:** she noticed nothing wrong. Dad's side found three things to fix in the next build: Lorinda's head reads as a plain white blob, long goal text runs under the Notebook and Sound buttons, and the Market Square cobbles look like polka dots.
 
-## 5k. Chapter 6: The Moonlight Rattler (designed with my daughter, not built yet)
+## 5k. Chapter 6: The Moonlight Rattler (designed with my daughter, built)
 
 A long, rickety sleeper train racing through a snowy night. Floors creak, lamps swing, doors slide open by themselves, and the carriages wobble round the bends.
 
@@ -282,6 +282,9 @@ Keep it original: no murder mystery on the train, and nothing that echoes a scen
 | Audio | Original music (commissioned or generated with a tool whose licence allows it), CC0 sound effects. Web Audio, started on first tap (iOS requirement) |
 | Saving | `localStorage`: chapter progress, Word Book, notebook clues, Presley's last mind-read date |
 | Saves across updates | A save must keep working when chapters and features are added. New save fields get defaults; never rename or remove a field, room id or flag that an existing save uses. Only when a chapter's rooms or story order change drastically, bump that chapter's number in `game/js/save.js`: the chapter restarts, learned words are kept, and the player is told why. `node tools/check-save.mjs` checks the rule |
+| Title screen | one big button carries on with the last chapter played. Other chapters are behind "Choose a chapter". Tapping a chapter only looks at it; starting it takes a second button, and starting again asks first. Nothing on the title screen may start or wipe a chapter in one stray tap. |
+| Releases | change `data-build` in index.html and `BUILD` in js/main.js together. Every file is requested by that number, so Safari cannot mix old and new files. New js files go in the list in index.html. |
+| Narrator | recorded with edge-tts (en-CA-LiamNeural) by `node tools/voice-gen.mjs --source edge --go`, run from game/. Run it again after changing any story text. The recordings are not in the repo. |
 | iPad budget | 60 fps target on a recent iPad; keep each chapter under about 150 MB of GPU memory, as Safari kills heavy tabs. Pixel ratio capped at 1.5 |
 | Testing | Desktop browser with keyboard during the build; the real iPad (same Wi-Fi) for every milestone |
 

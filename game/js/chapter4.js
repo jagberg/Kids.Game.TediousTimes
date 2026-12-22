@@ -104,7 +104,7 @@ function ghosts(G) {
   if (F.hazel && S.stage !== 'n3' && !TINY4.includes(id) && (OUT4.includes(id) || !night(G))) { hz.root.visible = hz.follow = true; hz.pos.set(m.x + .8, 0, m.z + 1.4); }
   if (F.hazel && TINY4.includes(id) && !night(G) && !F['tiny_' + id]) { G.flag('tiny_' + id); G.ui.toast(T.hazelTiny, 5000); }
   G.thinkers.push({ obj: hz, y: 1.6, text: T.thoughts.hz });
-  G.act({ get x() { return hz.pos.x; }, get z() { return hz.pos.z; }, r: 1.15, label: 'Talk to Hazel', when: () => hz.root.visible && hz.follow, run: () => G.say(rot(F, 'hzN', T.hazelChat)) });
+  G.act({ get x() { return hz.pos.x; }, get z() { return hz.pos.z; }, r: 1.15, last: true, label: 'Talk to Hazel', when: () => hz.root.visible && hz.follow, run: () => G.say(rot(F, 'hzN', T.hazelChat)) });
   G.tick(dt => {
     for (const g of Object.values(gh)) if (g.root.visible) g.update(dt, G.t, G.camera, m);
     if (hz.root.visible && hz.follow) { const tr = G.trail, tg = tr[Math.max(0, tr.length - 13)] || m, k = Math.min(1, dt * 2.2); hz.pos.x += (tg.x + .6 - hz.pos.x) * k; hz.pos.z += (tg.z - hz.pos.z) * k; }

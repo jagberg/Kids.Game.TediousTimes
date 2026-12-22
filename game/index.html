@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build="5">
+<html lang="en" data-build="6.1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -9,12 +9,14 @@
 <meta name="apple-mobile-web-app-title" content="Tedious Times">
 <meta name="theme-color" content="#000000">
 <title>The Tedious Times</title>
-<link rel="stylesheet" href="style.css">
-<script type="importmap">
-{ "imports": {
-  "three": "./vendor/three.module.js",
-  "three/addons/": "./vendor/addons/"
-} }
+<script>
+// Every file is asked for by build number, so Safari can never mix files from two versions of the game.
+// To release: change data-build above and BUILD in js/main.js together. Add new js files to this list.
+(() => {
+  const v = '?v=' + document.documentElement.dataset.build, imports = { 'three': './vendor/three.module.js', 'three/addons/': './vendor/addons/' };
+  for (const f of 'areas areas2 areas3 areas4 areas5 areas6 audio build camera chapter1 chapter2 chapter3 chapter4 chapter5 chapter6 characters game gfx input maze passengers6 save sneak story story2 story3 story4 story5 story6 train ui ui6 voice'.split(' ')) imports[`./js/${f}.js`] = `./js/${f}.js${v}`;
+  document.write(`<link rel="stylesheet" href="style.css${v}"><script type="importmap">${JSON.stringify({ imports })}<\/script><script type="module" src="js/main.js${v}"><\/script>`);
+})();
 </script>
 </head>
 <body>
@@ -24,23 +26,23 @@
 
 <div id="title">
   <div class="tframe">
-    <div class="small">a gloomy adventure in eight chapters &middot; version 5 (chapters 1 to 5)</div>
+    <div class="small">a gloomy adventure in eight chapters &middot; version 6.1 (chapters 1 to 6)</div>
     <h1>The Tedious Times</h1>
-    <h2>Chapter One &middot; St. Shiver&rsquo;s Infirmary</h2>
+    <h2 id="titleSub">Chapter One &middot; St. Shiver&rsquo;s Infirmary</h2>
     <div id="loadbar"><div id="loadfill"></div></div>
     <div id="titleBtns" hidden>
-      <button class="tbtn" id="btnCh5" hidden>Chapter Five</button>
-      <button class="tbtn" id="btnCh4" hidden>Chapter Four</button>
-      <button class="tbtn" id="btnCh3" hidden>Chapter Three</button>
-      <button class="tbtn" id="btnCh2" hidden>Chapter Two</button>
-      <button class="tbtn" id="btnContinue" hidden>Carry on</button>
-      <button class="tbtn" id="btnNew">Begin, if you must</button>
-      <button class="tbtn" id="btnCh2New" hidden>Start Chapter Two again</button>
-      <button class="tbtn" id="btnCh3New" hidden>Start Chapter Three again</button>
-      <button class="tbtn" id="btnCh4New" hidden>Start Chapter Four again</button>
-      <button class="tbtn" id="btnCh5New" hidden>Start Chapter Five again</button>
+      <button class="tbtn main" id="btnPlay">Begin, if you must</button>
+      <button class="tbtn" id="btnShelf" hidden>Choose a chapter</button>
     </div>
     <div class="small" id="loadmsg">Sweeping up the cobwebs&hellip;</div>
+  </div>
+  <div id="shelf" hidden>
+    <div class="sbox">
+      <button id="shelfX" aria-label="Back">&times;</button>
+      <h3>Choose a chapter</h3>
+      <div id="cards"></div>
+      <div id="pick"></div>
+    </div>
   </div>
 </div>
 
@@ -95,6 +97,5 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js"></script>
 </body>
 </html>

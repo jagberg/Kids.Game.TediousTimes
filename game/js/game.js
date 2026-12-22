@@ -13,12 +13,14 @@ import * as ch4 from './chapter4.js';
 import { BUILD4, CEIL4 } from './areas4.js';
 import * as ch5 from './chapter5.js';
 import { BUILD5, CEIL5 } from './areas5.js';
+import * as ch6 from './chapter6.js';
+import { BUILD6, CEIL6 } from './areas6.js';
 import { BUILD2, CEIL2 } from './areas2.js';
 import { makeVane } from './characters.js';
 
 // Each chapter keeps its own save, so starting Chapter Two never touches the Chapter One save (same format as ever).
 import { SAVE_VER, restore } from './save.js';
-const SAVE_KEYS = { 1: 'tt-save-v1', 2: 'tt-save-ch2', 3: 'tt-save-ch3', 4: 'tt-save-ch4', 5: 'tt-save-ch5' }, MIND_KEY = 'tt-mind', CHAPTERS = { 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5 };
+const SAVE_KEYS = { 1: 'tt-save-v1', 2: 'tt-save-ch2', 3: 'tt-save-ch3', 4: 'tt-save-ch4', 5: 'tt-save-ch5', 6: 'tt-save-ch6' }, MIND_KEY = 'tt-mind', CHAPTERS = { 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5, 6: ch6 };
 const fresh = () => ({ v: 1, area: 'corridor', spawn: 'start', flags: {}, words: [], clues: [], junk: [], gadgets: [], heart: 0, t: 0, done: false });
 const BUILD = { corridor: () => buildCorridor(), ward: () => buildWard(), records: G => buildRecords(G.lift), floor13: G => buildFloor13(G.lift) };
 const CEIL = { corridor: () => 3.8, ward: () => 4.4, records: z => z < 1.3 ? 2.7 : z < 5 ? 3.0 : 3.6, floor13: z => z < 1.3 ? 2.7 : z < 9.4 ? 3.4 : z < 23.2 ? 4.2 : z < 24.6 ? 2.6 : 6 };
@@ -26,6 +28,7 @@ for (const k of Object.keys(BUILD2)) { BUILD[k] = BUILD2[k]; CEIL[k] = () => CEI
 for (const k of Object.keys(BUILD3)) { BUILD[k] = BUILD3[k]; CEIL[k] = () => CEIL3[k]; }
 for (const k of Object.keys(BUILD4)) { BUILD[k] = BUILD4[k]; CEIL[k] = () => CEIL4[k]; }
 for (const k of Object.keys(BUILD5)) { BUILD[k] = BUILD5[k]; CEIL[k] = () => CEIL5[k]; }
+for (const k of Object.keys(BUILD6)) { BUILD[k] = BUILD6[k]; CEIL[k] = () => CEIL6[k]; }
 const today = () => new Date().toDateString();
 const stored = n => { try { return JSON.parse(localStorage.getItem(SAVE_KEYS[n])); } catch { return null; } };
 
@@ -41,15 +44,19 @@ export class Game {
     const r = restore(stored(this.chapN), this.fresh(), SAVE_VER[this.chapN], id => !!BUILD[id]);
     this.restarted = r.restarted; return r.S;
   }
-  fresh() { const f = this.chapN === 5 ? ch5.fresh(stored(4)) : this.chapN === 4 ? ch4.fresh(stored(3)) : this.chapN === 3 ? ch3.fresh(stored(2)) : this.chapN === 2 ? ch2.fresh(stored(1)) : fresh(); f.v = SAVE_VER[this.chapN]; return f; }
-  save() { try { localStorage.setItem(SAVE_KEYS[this.chapN], JSON.stringify(this.S)); } catch { /* private browsing: play on without saving */ } }
+  fresh() { const f = this.chapN === 6 ? ch6.fresh(stored(5)) : this.chapN === 5 ? ch5.fresh(stored(4)) : this.chapN === 4 ? ch4.fresh(stored(3)) : this.chapN === 3 ? ch3.fresh(stored(2)) : this.chapN === 2 ? ch2.fresh(stored(1)) : fresh(); f.v = SAVE_VER[this.chapN]; return f; }
+  save() { try { localStorage.setItem(SAVE_KEYS[this.chapN], JSON.stringify(this.S)); localStorage.setItem('tt-last', this.chapN); } catch { /* private browsing: play on without saving */ } }
   hasSave() { const s = this.load(); return s.done || s.area !== 'corridor' || Object.keys(s.flags).length > 1; }
   flagOn(k) { try { return localStorage.getItem(k) === '1'; } catch { return false; } }
-  titleInfo() { let u = false; try { u = localStorage.getItem('tt-ch2') === '1'; } catch { /* private browsing */ } const two = stored(2); return { hasSave: this.hasSave(), unlocked: u || !!stored(1)?.done || !!two, ch2Save: !!two, ch3: this.flagOn('tt-ch3') || !!stored(3), ch3Save: !!stored(3),
-      // Chapter Four: once Chapter Three is finished (its finished save is cleared when the player leaves the "complete" screen, hence the last test)
-      ch4: this.flagOn('tt-ch4') || !!stored(3)?.done || !!stored(4) || (this.flagOn('tt-ch3') && !stored(3)), ch4Save: !!stored(4),
-      ch5: this.flagOn('tt-ch5') || !!stored(4)?.done || !!stored(5) || (this.flagOn('tt-ch4') && !stored(4)), ch5Save: !!stored(5) }; }
-  setChapter(n) { this.chapN = n; this.chap = CHAPTERS[n]; this.ui.chapter = n; this.S = this.load(); if (n > 1) try { localStorage.setItem('tt-ch2', '1'); if (n > 2) localStorage.setItem('tt-ch3', '1'); if (n > 3) localStorage.setItem('tt-ch4', '1'); if (n > 4) localStorage.setItem('tt-ch5', '1'); } catch { /* private browsing */ } }
+  // What the title screen needs to know about each chapter. open: can be chosen. started: has a saved place. done: finished.
+  // Finishing a chapter sets the next one's tt-ch flag, and its own save is cleared if the player then picks "Play it again".
+  titleInfo() {
+    const has = n => n === 1 ? this.hasSave() : !!stored(n), done = n => !!stored(n)?.done || (!has(n) && this.flagOn('tt-ch' + (n + 1)));
+    const open = n => n === 1 || this.flagOn('tt-ch' + n) || !!stored(n) || done(n - 1) || (n === 6 && this.flagOn('tt-ch5') && !stored(5));      // (6: Chapter Five was finished before that flag existed)
+    let last = 0; try { last = +localStorage.getItem('tt-last'); } catch { /* private browsing */ }
+    return { last, chapters: [1, 2, 3, 4, 5, 6].map(n => ({ n, open: open(n), started: has(n), done: done(n) })) };
+  }
+  setChapter(n) { this.chapN = n; this.chap = CHAPTERS[n]; this.ui.chapter = n; this.S = this.load(); if (n > 1) try { localStorage.setItem('tt-ch2', '1'); if (n > 2) localStorage.setItem('tt-ch3', '1'); if (n > 3) localStorage.setItem('tt-ch4', '1'); if (n > 4) localStorage.setItem('tt-ch5', '1'); if (n > 5) localStorage.setItem('tt-ch6', '1'); } catch { /* private browsing */ } }
   // from a "complete" screen, straight on into the next chapter
   async nextChapter(n = 2) {
     await this.ui.fade(true, 600); this.ui.hideComplete(); this.lock = 0;
@@ -131,9 +138,10 @@ export class Game {
     if (mode.startsWith('ch3')) this.setChapter(3);
     if (mode.startsWith('ch4')) this.setChapter(4);
     if (mode.startsWith('ch5')) this.setChapter(5);
+    if (mode.startsWith('ch6')) this.setChapter(6);
     if (mode === 'new' || mode.endsWith('new')) { this.S = this.fresh(); this.save(); }
     this.ui.hideTitle(); this.playing = true;
-    if (this.S.done) { this.setArea(...({ 1: ['floor13', 'lift'], 2: ['assembly', 'finale'], 3: ['shed', 'start'], 4: ['lhall', 'start'], 5: ['market', 'start'] })[this.chapN]); return this.chap.showComplete(this); }
+    if (this.S.done) { this.setArea(...({ 1: ['floor13', 'lift'], 2: ['assembly', 'finale'], 3: ['shed', 'start'], 4: ['lhall', 'start'], 5: ['market', 'start'], 6: ['halt', 'end'] })[this.chapN]); return this.chap.showComplete(this); }
     this.setArea(this.S.area, this.S.spawn);
     this.refreshHud(); this.ui.hud(true);
     if (this.restarted && !mode.endsWith('new')) { this.save(); this.ui.toast('This chapter has changed a great deal since you last played, so it begins again. Your big words have been kept.', 10000); }
@@ -186,7 +194,7 @@ export class Game {
     this.louis.pos.set(sp.x - fx * 1.0 - fz * .55, 0, sp.z - fz * 1.0 + fx * .55); this.presley.pos.set(sp.x - fx * 1.1 + fz * .55, 0, sp.z - fz * 1.1 - fx * .55);
     for (const p of [this.louis, this.presley]) p.root.rotation.y = m.root.rotation.y;
     for (const p of this.party) p.prev.copy(p.pos);
-    this.cam.yaw = sp.yaw; this.cam.pitch = this.area.cam?.pitch ?? .25; this.cam.dist = this.area.cam?.dist ?? 4.2; this.cam.mode = 'follow'; this.cam.snap(m.pos);
+    this.cam.yaw = sp.yaw; this.cam.pitch = this.area.cam?.pitch ?? .25; this.cam.dist = this.area.cam?.dist ?? 4.2; this.cam.lead = this.area.cam?.lead ?? 0; this.cam.mode = 'follow'; this.cam.snap(m.pos);
   }
 
   // ---------- collision ----------
@@ -230,10 +238,10 @@ export class Game {
     if (g && g[1].parts.every(p => this.S.junk.includes(p))) { await this.say([T.idea]); this.ui.toast(T.tipInvent, 6000, true); this.goal('invent'); }
     this.chap.onCollect?.(this, kind);
   }
-  act(o) { this.acts.push(o); return o; }                 // {x, z, r, label, when?, run}
+  act(o) { this.acts.push(o); return o; }                 // {x, z, r, label, when?, run, last?}   last: only offered when nothing else is in reach
   nearest(list) {
     let best = null, bd = 1e9; const m = this.malina.pos;
-    for (const a of list) { if (a.when && !a.when()) continue; const d = Math.hypot(a.x - m.x, a.z - m.z); if (d < a.r && d < bd) { bd = d; best = a; } }
+    for (const a of list) { if (a.when && !a.when()) continue; const d = Math.hypot(a.x - m.x, a.z - m.z), rank = d + (a.last ? 1e3 : 0); if (d < a.r && rank < bd) { bd = rank; best = a; } }
     return best;
   }
   async run(fn) { if (this.lock) return; this.lock++; try { await fn(); } finally { this.lock--; } }
@@ -387,7 +395,7 @@ export class Game {
     if (this.torch.visible) { const q = this.torch.getWorldQuaternion(this.tmpQ ||= new THREE.Quaternion()).invert(); this.torchHalo.quaternion.copy(q).multiply(this.camera.quaternion); }
 
     // story triggers and the action button
-    if (free) {
+    if (free && !this.lock) {                             // (a pickup just above may have taken the lock this very frame)
       for (const tr of this.trigs) if (!tr.done && tr.when()) { tr.done = true; tr.run(); if (this.lock) break; }
       const act = this.nearest(this.acts); this.ui.setAction(act ? (typeof act.label === 'function' ? act.label() : act.label) : null);
       const rd = this.nearest(this.reads); this.ui.btn.louis.classList.toggle('glow', !!rd);
