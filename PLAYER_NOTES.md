@@ -50,6 +50,7 @@ She may read this file, so no surprises, disguises or endings belong here.
 | Long scenes the second time round | The full scene once, then one new line |
 | A slow, robotic voice | A warm, deep, older narrator at normal speed |
 | Rooms too dark to see | Creepy, but bright enough to explore. Creepy things are big enough to notice |
+| Windfall, the climbing, jumping and gliding test. We don't know why yet | Parked, so she can try it another time. Keep climbing and gliding out of the chapters unless she asks |
 | Wind-up dolls as the free toys in Chapter 5 | She chose fashion dolls and toy cars instead |
 
 ## Planning with her

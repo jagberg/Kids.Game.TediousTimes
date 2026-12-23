@@ -21,12 +21,15 @@ import { FloorTrail } from './trail.js';
 import * as b1 from './bonus1.js';
 import * as b2 from './bonus2.js';
 import * as b3 from './bonus3.js';
+import * as b4 from './bonus4.js';
+import * as b5 from './bonus5.js';
+import * as b6 from './bonus6.js';
 import { BUILD2, CEIL2 } from './areas2.js';
 import { makeVane } from './characters.js';
 
 // Each chapter keeps its own save, so starting Chapter Two never touches the Chapter One save (same format as ever).
 import { SAVE_VER, restore } from './save.js';
-const SAVE_KEYS = { 1: 'tt-save-v1', 2: 'tt-save-ch2', 3: 'tt-save-ch3', 4: 'tt-save-ch4', 5: 'tt-save-ch5', 6: 'tt-save-ch6', 7: 'tt-save-ch7', 11: 'tt-save-b1', 12: 'tt-save-b2', 13: 'tt-save-b3' }, MIND_KEY = 'tt-mind', CHAPTERS = { 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5, 6: ch6, 7: ch7, 11: b1, 12: b2, 13: b3 }, BONUS = [11, 12, 13];      // a bonus chapter brings its own rooms (BUILD, CEIL), its last place (END) and its notebook tabs (TABS)
+const SAVE_KEYS = { 1: 'tt-save-v1', 2: 'tt-save-ch2', 3: 'tt-save-ch3', 4: 'tt-save-ch4', 5: 'tt-save-ch5', 6: 'tt-save-ch6', 7: 'tt-save-ch7', 11: 'tt-save-b1', 12: 'tt-save-b2', 13: 'tt-save-b3', 14: 'tt-save-b4', 15: 'tt-save-b5', 16: 'tt-save-b6' }, MIND_KEY = 'tt-mind', CHAPTERS = { 1: ch1, 2: ch2, 3: ch3, 4: ch4, 5: ch5, 6: ch6, 7: ch7, 11: b1, 12: b2, 13: b3, 14: b4, 15: b5, 16: b6 }, BONUS = [11, 12, 13, 14, 15, 16];      // a bonus chapter brings its own rooms (BUILD, CEIL), its last place (END) and its notebook tabs (TABS)
 const fresh = () => ({ v: 1, area: 'corridor', spawn: 'start', flags: {}, words: [], clues: [], junk: [], gadgets: [], heart: 0, t: 0, done: false });
 const BUILD = { corridor: () => buildCorridor(), ward: () => buildWard(), records: G => buildRecords(G.lift), floor13: G => buildFloor13(G.lift) };
 const CEIL = { corridor: () => 3.8, ward: () => 4.4, records: z => z < 1.3 ? 2.7 : z < 5 ? 3.0 : 3.6, floor13: z => z < 1.3 ? 2.7 : z < 9.4 ? 3.4 : z < 23.2 ? 4.2 : z < 24.6 ? 2.6 : 6 };
@@ -36,7 +39,7 @@ for (const k of Object.keys(BUILD4)) { BUILD[k] = BUILD4[k]; CEIL[k] = () => CEI
 for (const k of Object.keys(BUILD5)) { BUILD[k] = BUILD5[k]; CEIL[k] = () => CEIL5[k]; }
 for (const k of Object.keys(BUILD6)) { BUILD[k] = BUILD6[k]; CEIL[k] = () => CEIL6[k]; }
 for (const k of Object.keys(BUILD7)) { BUILD[k] = BUILD7[k]; CEIL[k] = () => CEIL7[k]; }
-for (const b of [b1, b2, b3]) for (const k of Object.keys(b.BUILD)) { BUILD[k] = b.BUILD[k]; CEIL[k] = typeof b.CEIL[k] === 'function' ? b.CEIL[k] : () => b.CEIL[k]; }
+for (const b of [b1, b2, b3, b4, b5, b6]) for (const k of Object.keys(b.BUILD)) { BUILD[k] = b.BUILD[k]; CEIL[k] = typeof b.CEIL[k] === 'function' ? b.CEIL[k] : () => b.CEIL[k]; }
 const today = () => new Date().toDateString();
 const stored = n => { try { return JSON.parse(localStorage.getItem(SAVE_KEYS[n])); } catch { return null; } };
 

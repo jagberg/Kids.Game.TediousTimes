@@ -322,6 +322,16 @@ Keep it original: no village of crows, no council of elders, no list of town rul
 
 Three short extra stories, playable in any order once Chapter 6 is finished: **The Longest Night**, **Presley's Night Out** and **The Smallest House in the World**. They stand apart from the main mystery and give nothing away about Chapter 8. Their designs stay out of this file.
 
+## 5o. Three more bonus chapters (built)
+
+Three more short extra stories, each built around something the game had never done. They open with the first three, once Chapter 6 is finished, and give nothing away about Chapter 8. Their twists stay out of this file.
+
+| Chapter | What is new |
+|---|---|
+| **The Gallery After Dark** | Whatever she draws with her finger stands up and joins the story. Every drawing is kept, and a drawing table stays open after the end |
+| **The Day That Wouldn't End** | The same day repeats, and only the children remember. A Good Day List always shows who is left, the next step and the exact place. Nothing is timed, fixed things stay fixed, and the day only moves when she rings a bell |
+| **The Hotel for Ghosts** | She runs a hotel and decorates its rooms. Rooms stay as she made them and can be changed after the end |
+
 ## 6. Technical plan
 
 | Area | Approach |

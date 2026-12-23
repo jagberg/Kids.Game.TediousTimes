@@ -9,7 +9,7 @@ import { WORDS6 } from './story6.js';
 import { WORDS7 } from './story7.js';
 
 const SHELF = [['One', 'St. Shiver\u2019s Infirmary'], ['Two', 'Grimstone Grammar'], ['Three', 'The Serpentarium'], ['Four', 'Wailing Window House'], ['Five', 'The Clockwork Works'], ['Six', 'The Moonlight Rattler'], ['Seven', 'Little Shade'], ['Eight']];      // the chapter shelf on the title screen
-const EXTRA = { 11: 'The Longest Night', 12: 'Presley\u2019s Night Out', 13: 'The Smallest House in the World' };        // the bonus chapters
+const EXTRA = { 11: 'The Longest Night', 12: 'Presley\u2019s Night Out', 13: 'The Smallest House in the World', 14: 'The Gallery After Dark', 15: 'The Day That Wouldn\u2019t End', 16: 'The Hotel for Ghosts' };        // the bonus chapters
 const titleOf = n => EXTRA[n] ? `Bonus chapter \u00b7 ${EXTRA[n]}` : `Chapter ${SHELF[n - 1].join(' \u00b7 ')}`;
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));

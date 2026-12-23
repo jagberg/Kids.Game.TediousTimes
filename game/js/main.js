@@ -19,14 +19,14 @@ const Q = new URLSearchParams(location.search);
 // Safari can keep an old index.html and load newer game code (or the reverse), which breaks the title screen.
 // The page and the code each carry a build number; on a mismatch, reload once at a fresh address to fetch the page again.
 // Bump BUILD here AND data-build in index.html together whenever a release changes both.
-const BUILD = '8';
+const BUILD = '9';
 if (document.documentElement.dataset.build !== BUILD) {
   if (!sessionStorage.getItem('tt-rebuild')) { sessionStorage.setItem('tt-rebuild', '1'); Q.set('v', Date.now()); location.replace(location.pathname + '?' + Q); }
   else document.getElementById('loadmsg').textContent = 'The game has been updated. Please close this tab and open the game again.';
   throw new Error('stale page');
 }
 sessionStorage.removeItem('tt-rebuild');
-if (Q.has('reset')) { try { for (const k of ['tt-save-v1', 'tt-save-ch2', 'tt-ch2', 'tt-save-ch3', 'tt-ch3', 'tt-save-ch4', 'tt-ch4', 'tt-save-ch5', 'tt-ch5', 'tt-save-ch6', 'tt-ch6', 'tt-save-ch7', 'tt-ch7', 'tt-ch8', 'tt-save-b1', 'tt-save-b2', 'tt-save-b3', 'tt-last', 'tt-mind']) localStorage.removeItem(k); } catch { /* nothing to clear */ } }
+if (Q.has('reset')) { try { for (const k of ['tt-save-v1', 'tt-save-ch2', 'tt-ch2', 'tt-save-ch3', 'tt-ch3', 'tt-save-ch4', 'tt-ch4', 'tt-save-ch5', 'tt-ch5', 'tt-save-ch6', 'tt-ch6', 'tt-save-ch7', 'tt-ch7', 'tt-ch8', 'tt-save-b1', 'tt-save-b2', 'tt-save-b3', 'tt-save-b4', 'tt-save-b5', 'tt-save-b6', 'tt-last', 'tt-mind']) localStorage.removeItem(k); } catch { /* nothing to clear */ } }
 const showError = msg => { const m = document.getElementById('loadmsg'); if (m && document.getElementById('title').style.display !== 'none') m.textContent = 'Something went wrong: ' + msg; };
 addEventListener('error', e => showError(e.message)); addEventListener('unhandledrejection', e => showError(e.reason?.message || e.reason));
 
@@ -136,7 +136,7 @@ function stageState(name) {
   };
   requestAnimationFrame(frame);
 
-  const chq = !staged && ({ 2: 'ch2', 3: 'ch3', 4: 'ch4', 5: 'ch5', 6: 'ch6', 7: 'ch7', b1: 'ch11', b2: 'ch12', b3: 'ch13' })[Q.get('chapter')];        // ?chapter=2 to 7 jumps straight in
+  const chq = !staged && ({ 2: 'ch2', 3: 'ch3', 4: 'ch4', 5: 'ch5', 6: 'ch6', 7: 'ch7', b1: 'ch11', b2: 'ch12', b3: 'ch13', b4: 'ch14', b5: 'ch15', b6: 'ch16' })[Q.get('chapter')];        // ?chapter=2 to 7 jumps straight in
   if (!staged && !chq) { game.preview(); ui.fade(false, 1400); }
   const mode = staged ? 'continue' : chq || await ui.title(game.titleInfo());
   if (staged || chq) audio.start();

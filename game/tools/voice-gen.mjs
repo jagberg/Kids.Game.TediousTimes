@@ -34,7 +34,7 @@ function walk(v, seen = new Set()) {
 }
 function add(who, html) { if (!VOICED.has(who)) return; const t = clean(html); if (t.length > 1) lines.set(voiceId(who, t), t); }
 // --last-first records the newest chapter first, so a limited free allowance covers the latest chapters
-const files = ['story.js', 'story2.js', 'story3.js', 'story4.js', 'story5.js', 'story6.js', 'story7.js', 'b1story.js', 'b2story.js', 'b3story.js'];
+const files = ['story.js', 'story2.js', 'story3.js', 'story4.js', 'story5.js', 'story6.js', 'story7.js', 'b1story.js', 'b2story.js', 'b3story.js', 'b4story.js', 'b5story.js', 'b6story.js'];
 if (process.argv.includes('--last-first')) files.reverse();
 for (const f of files) walk(await import(`../js/${f}`));
 // The free source has no character allowance to save, so it also records the narrator's tips, questions, puzzle text and "look at" lines,
@@ -50,7 +50,7 @@ if (edge) {
   };
   for (const f of files) wide({ ...await import(`../js/${f}`) }, new Set());
   const js = f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8');
-  for (const f of ['game', 'chapter1', 'chapter2', 'chapter3', 'chapter4', 'chapter5', 'chapter6', 'chapter7', 'bonus1', 'bonus2', 'bonus3'])
+  for (const f of ['game', 'chapter1', 'chapter2', 'chapter3', 'chapter4', 'chapter5', 'chapter6', 'chapter7', 'bonus1', 'bonus2', 'bonus3', 'bonus4', 'bonus5', 'bonus6'])
     for (const m of js(f).matchAll(/(?:toast\(|choice\(|\['N', )('(?:[^'\\\n]|\\.)*')/g)) add('N', new Function(`return ${m[1]}`)());
   // lines the chapters put together as they go
   const [{ T2 }, { T3 }, { T4 }, { T5 }, { T6 }, { T7 }] = await Promise.all([2, 3, 4, 5, 6, 7].map(n => import(`../js/story${n}.js`))), each = (list, fn) => list.forEach(x => add('N', fn(x)));
@@ -61,7 +61,7 @@ if (edge) {
   for (const T of [T4, T5, T6, T7]) each(Object.keys(T.card), k => T.card[k] + '. ' + T.cardSub[k]);
   each(['tilda', 'ozzie', 'wren', 'gus', 'pip'], T5.tradeAsk); for (const toy of ['doll', 'car']) { walk(T5.muffle(toy)); walk(T5.swapped(toy)); }
   each(js('train').match(/NAMES6 = \[(.*?)\]/)[1].match(/[A-Z][A-Z ]+/g), n => T6.station(n.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())));
-  for (const n of [1, 2, 3]) { const { TB, SPOKEN = [] } = await import(`../js/b${n}story.js`); each(SPOKEN, x => Array.isArray(x) ? x[1] : x); if (TB.scared && TB.tipCalm) each(TB.scared, x => x + ' ' + TB.tipCalm); }      // the bonus chapters list their composed lines themselves
+  for (const n of [1, 2, 3, 4, 5, 6]) { const { TB = {}, SPOKEN = [] } = await import(`../js/b${n}story.js`); each(SPOKEN, x => Array.isArray(x) ? x[1] : x); if (TB.scared && TB.tipCalm) each(TB.scared, x => x + ' ' + TB.tipCalm); }      // the bonus chapters list their composed lines themselves
   each([7, 11, 16], n => T7.scaleAsk.replace('{n}', n));
   add('N', T6.vanishOn + ' ' + T6.vanishWalk); each(['one', 'two', 'three', 'four', 'five', 'all six'], n => `Pinned to the Secrets Board. That\u2019s ${n}.`);
 }
